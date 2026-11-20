@@ -1,13 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useSettings } from '../../context/SettingsContext'
+import { useSettings, DEFAULT_HOME, mergeHome } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import { ArrowLeft, ExternalLink, Leaf, Loader2, Plus, Trash2, Star, ChevronUp, ChevronDown } from 'lucide-react'
 
 // trim every text field so "changed?" ignores stray spaces
+const normHome = (x) => {
+  const h = mergeHome(x)
+  const out = {}
+  for (const key of Object.keys(DEFAULT_HOME)) {
+    out[key] = key === 'why_items'
+      ? h.why_items.map(i => ({ title: (i.title || '').trim(), desc: (i.desc || '').trim() }))
+      : (h[key] || '').trim()
+  }
+  return out
+}
+
 const normalize = (v) => Object.fromEntries(Object.entries(v).map(([k, x]) =>
-  [k, k === 'testimonials'
+  [k, k === 'home_content'
+    ? normHome(x)
+    : k === 'testimonials'
     ? (x || []).map(t => ({ name: (t.name || '').trim(), city: (t.city || '').trim(), text: (t.text || '').trim(), stars: Number(t.stars) || 5 }))
     : k === 'categories'
     ? (x || []).map(c => ({ id: c.id || '', name: (c.name || '').trim(), icon: (c.icon || '').trim() }))
@@ -73,6 +86,11 @@ function SettingsForm() {
     })
 
   const set = (e) => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
+
+  const setHome = (key, value) => setForm(prev => ({ ...prev, home_content: { ...prev.home_content, [key]: value } }))
+  const setWhy = (i, key, value) =>
+    setForm(prev => ({ ...prev, home_content: { ...prev.home_content, why_items: prev.home_content.why_items.map((w, idx) => idx === i ? { ...w, [key]: value } : w) } }))
+  const resetHome = () => setForm(prev => ({ ...prev, home_content: mergeHome(null) }))
 
   const dirty = JSON.stringify(normalize(form)) !== JSON.stringify(normalize(settings))
 
@@ -162,6 +180,89 @@ function SettingsForm() {
           <div>
             <label htmlFor="set-5" className={label}>Description</label>
             <textarea id="set-5" name="hero_subtitle" value={form.hero_subtitle} onChange={set} rows={3} maxLength={200} className={input} />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-semibold text-gray-800">Home Page Text <span className="block sm:inline text-xs font-normal text-gray-400">(headings, buttons and the "Why choose us" cards. Leave a box empty to use the standard text)</span></h2>
+            <button type="button" onClick={resetHome} className="shrink-0 text-sm font-medium text-amber-700 hover:bg-amber-50 px-3 py-1.5 rounded-lg">Reset all</button>
+          </div>
+
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Banner buttons</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="home-hero-button" className={label}>Main button</label>
+              <input id="home-hero-button" value={form.home_content.hero_button} onChange={e => setHome('hero_button', e.target.value)} maxLength={30} className={input} />
+            </div>
+            <div>
+              <label htmlFor="home-call-button" className={label}>Call button</label>
+              <input id="home-call-button" value={form.home_content.hero_call_button} onChange={e => setHome('hero_call_button', e.target.value)} maxLength={30} className={input} />
+              <p className="text-xs text-gray-400 mt-1">Only shown when a phone number is set below.</p>
+            </div>
+          </div>
+
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">Category section</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="home-cat-title" className={label}>Heading</label>
+              <input id="home-cat-title" value={form.home_content.categories_title} onChange={e => setHome('categories_title', e.target.value)} maxLength={50} className={input} />
+            </div>
+            <div>
+              <label htmlFor="home-cat-sub" className={label}>Sub-heading</label>
+              <input id="home-cat-sub" value={form.home_content.categories_subtitle} onChange={e => setHome('categories_subtitle', e.target.value)} maxLength={100} className={input} />
+            </div>
+          </div>
+
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">Featured products section</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="home-feat-title" className={label}>Heading</label>
+              <input id="home-feat-title" value={form.home_content.featured_title} onChange={e => setHome('featured_title', e.target.value)} maxLength={50} className={input} />
+            </div>
+            <div>
+              <label htmlFor="home-feat-sub" className={label}>Sub-heading</label>
+              <input id="home-feat-sub" value={form.home_content.featured_subtitle} onChange={e => setHome('featured_subtitle', e.target.value)} maxLength={100} className={input} />
+            </div>
+          </div>
+
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">"Why choose us" section</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="home-why-title" className={label}>Heading</label>
+              <input id="home-why-title" value={form.home_content.why_title} onChange={e => setHome('why_title', e.target.value)} maxLength={60} className={input} />
+              <p className="text-xs text-gray-400 mt-1">Write {'{shop}'} to insert the shop name.</p>
+            </div>
+            <div>
+              <label htmlFor="home-why-sub" className={label}>Sub-heading</label>
+              <input id="home-why-sub" value={form.home_content.why_subtitle} onChange={e => setHome('why_subtitle', e.target.value)} maxLength={100} className={input} />
+            </div>
+          </div>
+          {form.home_content.why_items.map((w, i) => (
+            <div key={i} className="border border-gray-200 rounded-xl p-4 space-y-3">
+              <input value={w.title} onChange={e => setWhy(i, 'title', e.target.value)} maxLength={40} aria-label={`Card ${i + 1} title`} placeholder={`Card ${i + 1} title`} className={input} />
+              <textarea value={w.desc} onChange={e => setWhy(i, 'desc', e.target.value)} rows={2} maxLength={200} aria-label={`Card ${i + 1} text`} placeholder={`Card ${i + 1} text`} className={input} />
+            </div>
+          ))}
+
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">Bottom call-to-action box</p>
+          <div>
+            <label htmlFor="home-cta-title" className={label}>Heading</label>
+            <input id="home-cta-title" value={form.home_content.cta_title} onChange={e => setHome('cta_title', e.target.value)} maxLength={60} className={input} />
+          </div>
+          <div>
+            <label htmlFor="home-cta-text" className={label}>Text</label>
+            <textarea id="home-cta-text" value={form.home_content.cta_text} onChange={e => setHome('cta_text', e.target.value)} rows={2} maxLength={200} className={input} />
+          </div>
+          <div>
+            <label htmlFor="home-cta-button" className={label}>Button</label>
+            <input id="home-cta-button" value={form.home_content.cta_button} onChange={e => setHome('cta_button', e.target.value)} maxLength={30} className={input} />
+          </div>
+
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">Reviews section</p>
+          <div>
+            <label htmlFor="home-reviews-title" className={label}>Heading</label>
+            <input id="home-reviews-title" value={form.home_content.reviews_title} onChange={e => setHome('reviews_title', e.target.value)} maxLength={60} className={input} />
           </div>
         </div>
 

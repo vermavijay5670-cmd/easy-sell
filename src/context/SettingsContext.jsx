@@ -17,6 +17,45 @@ export const DEFAULT_CATEGORIES = [
   { id: 'aluminium', name: 'Aluminium Plates', icon: '🪙' },
 ]
 
+// Editable texts of the home page (Admin -> Shop Settings -> Home Page Text).
+// A blank field falls back to these built-in texts. `{shop}` in the "Why choose" title becomes the shop name.
+export const DEFAULT_HOME = {
+  hero_button: 'Browse Products',
+  hero_call_button: 'Call for Bulk Quotes',
+  categories_title: 'Shop by Type',
+  categories_subtitle: 'Browse by hole pattern, material or gauge',
+  featured_title: 'Popular Plates',
+  featured_subtitle: 'Top-selling sizes & materials from our stock',
+  why_title: 'Why Choose {shop}?',
+  why_subtitle: 'Industrial quality, delivered to your door',
+  why_items: [
+    { title: 'Precision CNC Punching', desc: 'Every plate is punched on modern CNC punch-press machines guaranteeing ±0.1 mm hole accuracy and clean, burr-free edges.' },
+    { title: 'Certified Materials', desc: 'We source IS-certified mild steel, 304/316 stainless steel and 5052 aluminium, with material test reports (MTR) on request.' },
+    { title: 'Fast Turnaround', desc: 'Standard sheets ship within 2 days. Custom-cut or coated orders within 5 business days. We deliver pan-India by courier or transport.' },
+  ],
+  cta_title: 'Need a Custom Order?',
+  cta_text: 'Custom hole size, sheet dimension, material grade or finish? We handle one-offs and large volume runs.',
+  cta_button: 'Browse Catalogue',
+  reviews_title: 'What Our Clients Say',
+}
+
+// saved values win; blank or missing ones use the built-in text
+export const mergeHome = (v) => {
+  const out = { ...DEFAULT_HOME, why_items: DEFAULT_HOME.why_items.map(i => ({ ...i })) }
+  if (!v || typeof v !== 'object') return out
+  for (const key of Object.keys(DEFAULT_HOME)) {
+    if (key === 'why_items') continue
+    if (typeof v[key] === 'string' && v[key].trim() !== '') out[key] = v[key]
+  }
+  if (Array.isArray(v.why_items)) {
+    out.why_items = out.why_items.map((d, i) => ({
+      title: typeof v.why_items[i]?.title === 'string' && v.why_items[i].title.trim() ? v.why_items[i].title : d.title,
+      desc: typeof v.why_items[i]?.desc === 'string' && v.why_items[i].desc.trim() ? v.why_items[i].desc : d.desc,
+    }))
+  }
+  return out
+}
+
 export const DEFAULT_SETTINGS = {
   hero_badge: '🏭 Industrial-Grade Punched Plates',
   hero_title: 'Precision Punched Metal Plates\nfor Every Application',
@@ -30,6 +69,7 @@ export const DEFAULT_SETTINGS = {
   facebook: '',
   whatsapp: '',
   testimonials: [], // [{ name, city, text, stars }] - real reviews added by the admin
+  home_content: DEFAULT_HOME,
   tagline: 'Premium perforated metal plates & sheets in various hole sizes, patterns and materials. Industrial supply for filtration, construction, architecture and manufacturing.',
 }
 const FIELDS = Object.keys(DEFAULT_SETTINGS)
@@ -42,6 +82,7 @@ const withDefaults = (data = {}) => {
     const v = data[key]
     if (key === 'categories') { if (Array.isArray(v) && v.length > 0) out[key] = v }
     else if (key === 'testimonials') { if (Array.isArray(v)) out[key] = v }
+    else if (key === 'home_content') out[key] = mergeHome(v)
     else if (v !== null && v !== undefined && !(v === '' && ['hero_badge', 'hero_title', 'hero_subtitle', 'tagline'].includes(key))) out[key] = v
   }
   return out
@@ -64,7 +105,10 @@ export function SettingsProvider({ children }) {
 
   useEffect(() => {
     if (!supabaseConfigured) return
-    supabase.from('shop_settings').select(FIELDS.join(',')).eq('id', 1).maybeSingle()
+    const read = (fields) => supabase.from('shop_settings').select(fields.join(',')).eq('id', 1).maybeSingle()
+    // if the home_content column has not been added to the database yet, still load everything else
+    read(FIELDS)
+      .then((res) => (res.error ? read(FIELDS.filter(f => f !== 'home_content')) : res))
       .then(({ data, error }) => {
         if (error) { setStatus('error'); return }
         if (data) apply(withDefaults(data))
@@ -81,7 +125,7 @@ export function SettingsProvider({ children }) {
       .update({ ...values, updated_at: new Date().toISOString() })
       .eq('id', 1)
       .select()
-    if (error) throw new Error(error.message + ' (did you run supabase-migration-settings.sql?)')
+    if (error) throw new Error(error.message + ' (did you run supabase-migration-settings.sql and supabase-migration-home-content.sql?)')
     if (supabaseConfigured && (!data || data.length === 0)) {
       throw new Error('Not saved. Run supabase-migration-settings.sql and make sure you are an admin.')
     }

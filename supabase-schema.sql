@@ -79,9 +79,13 @@ CREATE TABLE IF NOT EXISTS shop_settings (
   facebook        TEXT,
   categories      JSONB         DEFAULT '[]'::jsonb,
   testimonials    JSONB         DEFAULT '[]'::jsonb,
+  home_content    JSONB,
   updated_at      TIMESTAMPTZ   DEFAULT now(),
   CONSTRAINT single_row CHECK (id = 1)
 );
+
+-- for databases created before the editable home page texts existed
+ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS home_content JSONB;
 
 -- ─────────────────────────────────────────────────────────────
 -- 4. ROW LEVEL SECURITY

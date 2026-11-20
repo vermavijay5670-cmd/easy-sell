@@ -319,6 +319,8 @@ An extra database-level test for developers is described in `tests/README.md`.
 
 ---
 
+**Editing the home page text.** In Admin → Shop Settings there is a **Home Page Text** box: button labels, section headings, the three "Why choose us" cards and the bottom call-to-action. Leave a box empty to use the standard text. On a project that is already running, run `supabase-migration-home-content.sql` once in the SQL Editor first (new projects get the column automatically). Until you run it the website keeps working with the standard texts, but saving home page text will show an error.
+
 ## Use it as a phone app (installable)
 
 The website is an installable app (PWA). Nothing extra to set up: deploy as usual and it works over HTTPS (Vercel does this).

@@ -15,13 +15,16 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS thickness_mm    DECIMAL(5,2);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS sheet_width_mm  INTEGER;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS sheet_length_mm INTEGER;
 
+ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS home_content JSONB;
+
 UPDATE shop_settings SET
   shop_name = 'MetalPunch Pro',
   tagline = '',
   hero_badge = '',
   hero_title = '',
   hero_subtitle = '',
-  categories = '[]'::jsonb
+  categories = '[]'::jsonb,
+  home_content = NULL
 WHERE id = 1;
 
 DELETE FROM products WHERE category NOT IN

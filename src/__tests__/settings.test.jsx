@@ -14,7 +14,7 @@ vi.mock('../lib/supabase', () => ({
 }))
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }))
 import toast from 'react-hot-toast'
-import { SettingsProvider, useSettings, DEFAULT_CATEGORIES } from '../context/SettingsContext'
+import { SettingsProvider, useSettings, DEFAULT_CATEGORIES, DEFAULT_HOME } from '../context/SettingsContext'
 import AdminSettings from '../pages/Admin/AdminSettings'
 
 beforeEach(() => { localStorage.clear(); vi.clearAllMocks() })
@@ -46,11 +46,44 @@ describe('settings defaults', () => {
   })
 })
 
+describe('home page text', () => {
+  const load = async (row) => {
+    dbRow = row
+    let s
+    const P = () => { s = useSettings(); return null }
+    await act(async () => { render(<SettingsProvider><P /></SettingsProvider>) })
+    return s.settings.home_content
+  }
+
+  it('uses the standard texts when nothing is saved', async () => {
+    expect(await load({ ...base, home_content: null })).toEqual(DEFAULT_HOME)
+  })
+
+  it('uses saved texts, and standard ones for blank or missing fields', async () => {
+    const h = await load({ ...base, home_content: { featured_title: 'Best Sellers', cta_title: '   ', why_items: [{ title: 'Own card', desc: '' }] } })
+    expect(h.featured_title).toBe('Best Sellers')
+    expect(h.cta_title).toBe(DEFAULT_HOME.cta_title)
+    expect(h.why_items[0]).toEqual({ title: 'Own card', desc: DEFAULT_HOME.why_items[0].desc })
+    expect(h.why_items[2]).toEqual(DEFAULT_HOME.why_items[2])
+  })
+})
+
 describe('Shop Settings page', () => {
   const setup = async (row, products = []) => {
     dbRow = row; productRows = products
     await act(async () => { render(<MemoryRouter><SettingsProvider><AdminSettings /></SettingsProvider></MemoryRouter>) })
   }
+
+  it('lets the admin change home page texts and save them', async () => {
+    const user = userEvent.setup()
+    await setup({ ...base, categories: [{ id: 'a', name: 'A', icon: '🅰️' }], home_content: null })
+    const btn = screen.getByLabelText('Main button')
+    expect(btn.value).toBe(DEFAULT_HOME.hero_button)
+    await user.clear(btn)
+    await user.type(btn, 'Shop Now')
+    await user.click(screen.getByRole('button', { name: /save changes/i }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+  })
 
   it('adds a category and saves it with a generated, unique id', async () => {
     const user = userEvent.setup()

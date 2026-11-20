@@ -36,6 +36,9 @@ ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS hero_badge TEXT NOT NULL DEFA
 ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS hero_title TEXT NOT NULL DEFAULT '';
 ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS hero_subtitle TEXT NOT NULL DEFAULT '';
 
+-- Editable home page texts (NULL = built-in texts)
+ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS home_content JSONB;
+
 -- swap the old vegetables-only footer text for the grocery one (only if it was never customised)
 UPDATE shop_settings
 SET tagline = 'Your neighbourhood grocery store: everyday essentials, fresh produce and quality staples delivered to your doorstep.'
