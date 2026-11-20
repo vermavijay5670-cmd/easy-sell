@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { supabaseConfigured } from './lib/supabase'
+import { registerSW } from 'virtual:pwa-register'
 
 // A live site without database settings would otherwise show an empty shop and "successful"
 // orders that are never saved, so stop with a clear message instead.
@@ -29,3 +30,6 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>
   ),
 )
+
+// installable app + offline shell (does nothing in `npm run dev`)
+registerSW({ immediate: true })

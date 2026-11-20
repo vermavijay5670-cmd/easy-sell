@@ -22,7 +22,11 @@ BEGIN
     RAISE EXCEPTION 'This order is already %, so it can''t be cancelled online. Please call the shop.', v_status;
   END IF;
 
+  -- tell the Telegram trigger this is a customer cancelling their own order (even if that
+  -- customer account is also an admin), as opposed to the admin changing status in the panel
+  PERFORM set_config('app.customer_cancel', '1', true);
   UPDATE orders SET status = 'cancelled' WHERE id = p_order;
+  PERFORM set_config('app.customer_cancel', '', true);
 END $$;
 
 REVOKE ALL ON FUNCTION public.cancel_my_order(UUID) FROM PUBLIC, anon;

@@ -8,6 +8,8 @@ import { CustomerAuthProvider } from './context/CustomerAuthContext'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import CartSidebar from './components/CartSidebar'
+import InstallPrompt from './components/InstallPrompt'
+import OfflineBanner from './components/OfflineBanner'
 import Home from './pages/Home'
 import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
@@ -43,6 +45,7 @@ function AppLayout() {
 
   return (
     <>
+      <OfflineBanner />
       {!isStandalone && <Navbar onSearch={setGlobalSearch} />}
       <CartSidebar />
       <main className="min-h-screen bg-slate-50">
@@ -68,6 +71,7 @@ function AppLayout() {
         </Suspense>
       </main>
       {!isStandalone && <Footer />}
+      <InstallPrompt />
     </>
   )
 }

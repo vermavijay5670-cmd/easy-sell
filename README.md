@@ -319,6 +319,19 @@ An extra database-level test for developers is described in `tests/README.md`.
 
 ---
 
+## Use it as a phone app (installable)
+
+The website is an installable app (PWA). Nothing extra to set up: deploy as usual and it works over HTTPS (Vercel does this).
+
+- **Android (Chrome):** open the site, tap **Install** on the banner (or the browser menu → *Install app*). It gets a home-screen icon and opens full screen.
+- **iPhone (Safari only):** tap **Share → Add to Home Screen**. The banner shows these steps.
+- **Updates:** when you deploy a new version, installed apps update themselves the next time they are opened. Nothing to reinstall.
+- **Offline:** the app opens without internet and shows a "You are offline" bar. Products, prices, login and orders still need internet, because they always come live from the database.
+- **Icon and colours:** the icons are in `public/icons/` and the name/colours are in `vite.config.js` (`manifest`). Replace the PNGs (192, 512 and a 512 "maskable" one) with your logo and keep the file names. Also update the name in `index.html`.
+- **Play Store (optional):** to publish the same app on Google Play, upload your live website address to [pwabuilder.com](https://www.pwabuilder.com), choose *Android*, and it produces the package. A Google Play developer account is needed.
+
+To check that it works: open the deployed site in Chrome on Android; the install banner should appear within a few seconds. On a computer, Chrome DevTools → Application → *Manifest* shows any problems.
+
 ## 13. Troubleshooting
 
 | Problem | Fix |

@@ -57,7 +57,8 @@ CREATE TRIGGER orders_notify AFTER INSERT ON orders
 CREATE OR REPLACE FUNCTION public.notify_order_cancelled()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  IF NOT public.is_admin() THEN
+  -- announce customer cancellations; cancellations made from the admin panel are not announced
+  IF COALESCE(current_setting('app.customer_cancel', true), '') = '1' OR NOT public.is_admin() THEN
     PERFORM public.send_notification(jsonb_build_object('type', 'cancelled', 'order', to_jsonb(NEW)));
   END IF;
   RETURN NEW;
