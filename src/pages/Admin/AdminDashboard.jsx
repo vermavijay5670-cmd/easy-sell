@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
-import { useSettings } from '../../context/SettingsContext'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { ShoppingBag, Package, DollarSign, Archive, LogOut, Leaf, ExternalLink, ArrowLeft, Settings } from 'lucide-react'
+import { ShoppingBag, Package, DollarSign, Archive, Settings } from 'lucide-react'
 
 export default function AdminDashboard() {
-  const { admin, adminLogout } = useAuth()
-  const { shopName } = useSettings()
-  const navigate = useNavigate()
   const [stats, setStats] = useState({ total: 0, pending: 0, revenue: 0, products: 0 })
 
   useEffect(() => {
@@ -46,11 +41,6 @@ export default function AdminDashboard() {
     }
   }
 
-  const handleLogout = async () => {
-    await adminLogout()
-    navigate('/admin')
-  }
-
   const statCards = [
     { label: 'Total Orders', value: stats.total, icon: <ShoppingBag className="w-6 h-6" />, color: 'text-blue-600 bg-blue-50' },
     { label: 'Pending Orders', value: stats.pending, icon: <Package className="w-6 h-6" />, color: 'text-orange-600 bg-orange-50' },
@@ -59,35 +49,9 @@ export default function AdminDashboard() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Admin Navbar */}
-      <nav className="bg-green-700 text-white px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2 font-bold text-lg">
-          <Leaf className="w-6 h-6" />
-          <span>{shopName} Admin</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-sm font-medium px-3 py-1.5 rounded-full transition-colors"
-          >
-            <ExternalLink className="w-4 h-4" />
-            View Website
-          </Link>
-          <span className="text-sm text-green-200 hidden sm:block">{admin?.email}</span>
-          <button onClick={handleLogout} className="flex items-center gap-1 text-sm hover:text-white text-green-200 transition-colors">
-            <LogOut className="w-4 h-4" /> Logout
-          </button>
-        </div>
-      </nav>
-
+    <div>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center gap-3 mb-6">
-          <Link to="/" title="Back to website" className="text-gray-400 hover:text-gray-700 transition-colors">
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <h1 className="text-2xl font-bold text-gray-800">Dashboard</h1>
-        </div>
+        <h1 className="text-2xl font-bold text-gray-800 mb-6">Dashboard</h1>
 
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">

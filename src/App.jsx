@@ -9,6 +9,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import CartSidebar from './components/CartSidebar'
 import InstallPrompt from './components/InstallPrompt'
+import AdminLayout from './components/AdminLayout'
 import OfflineBanner from './components/OfflineBanner'
 import Home from './pages/Home'
 import Products from './pages/Products'
@@ -62,10 +63,12 @@ function AppLayout() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/track" element={<TrackOrder />} />
           <Route path="/admin" element={<AdminLogin />} />
-          <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-          <Route path="/admin/products" element={<ProtectedRoute><AdminProducts /></ProtectedRoute>} />
-          <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
-          <Route path="/admin/orders" element={<ProtectedRoute><AdminOrders /></ProtectedRoute>} />
+          <Route element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/products" element={<AdminProducts />} />
+            <Route path="/admin/settings" element={<AdminSettings />} />
+            <Route path="/admin/orders" element={<AdminOrders />} />
+          </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

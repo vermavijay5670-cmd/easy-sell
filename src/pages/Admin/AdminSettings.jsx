@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSettings, DEFAULT_HOME, mergeHome } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
-import { ArrowLeft, ExternalLink, Leaf, Loader2, Plus, Trash2, Star, ChevronUp, ChevronDown } from 'lucide-react'
+import { Loader2, Plus, Trash2, Star, ChevronUp, ChevronDown } from 'lucide-react'
 
 // trim every text field so "changed?" ignores stray spaces
 const normHome = (x) => {
@@ -136,13 +136,7 @@ function SettingsForm() {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex items-center gap-3 mb-6">
-        <Link to="/admin/dashboard" className="text-gray-400 hover:text-gray-600 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
         <h1 className="text-2xl font-bold text-gray-800">Shop Settings</h1>
-        <Link to="/" className="ml-auto flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium px-3 py-1.5 rounded-full transition-colors">
-          <ExternalLink className="w-3.5 h-3.5" /> View Website
-        </Link>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

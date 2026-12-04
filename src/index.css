@@ -57,3 +57,22 @@
     display: none;
   }
 }
+
+/* Admin bottom tab bar: the bar has a round "bite" cut out where the active button sits */
+@property --notch-x {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 12.5%;
+}
+.admin-tabbar-shape {
+  transition: --notch-x 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  -webkit-mask: radial-gradient(circle 36px at var(--notch-x) 0, transparent 35px, #000 36px);
+  mask: radial-gradient(circle 36px at var(--notch-x) 0, transparent 35px, #000 36px);
+}
+.admin-tabbar-bubble {
+  transform: translateX(-50%);
+  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-tabbar-shape, .admin-tabbar-bubble { transition: none; }
+}

@@ -319,6 +319,8 @@ An extra database-level test for developers is described in `tests/README.md`.
 
 ---
 
+**Admin menu.** After logging in at `/admin`, the admin area has four sections: Dashboard, Manage Orders, Manage Products and Shop Settings. On a computer they are in a dark sidebar on the left (the green button at its top collapses it to icons only, and it remembers your choice). On phones and tablets the same sections are a tab bar at the bottom with a raised round button on the current section. To add or rename a section, edit the `ADMIN_NAV` list at the top of `src/components/AdminLayout.jsx` and add the page route in `src/App.jsx`.
+
 **Editing the home page text.** In Admin → Shop Settings there is a **Home Page Text** box: button labels, section headings, the three "Why choose us" cards and the bottom call-to-action. Leave a box empty to use the standard text. On a project that is already running, run `supabase-migration-home-content.sql` once in the SQL Editor first (new projects get the column automatically). Until you run it the website keeps working with the standard texts, but saving home page text will show an error.
 
 ## Use it as a phone app (installable)

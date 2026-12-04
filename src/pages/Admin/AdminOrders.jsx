@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import { useSettings } from '../../context/SettingsContext'
-import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, Search, Phone, ChevronLeft, ChevronRight, MessageCircle, Printer } from 'lucide-react'
+import { ChevronDown, ChevronUp, Search, Phone, ChevronLeft, ChevronRight, MessageCircle, Printer } from 'lucide-react'
 
 const STATUS_OPTIONS = ['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled']
 const STATUS_COLORS = {
@@ -135,18 +134,8 @@ export default function AdminOrders() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex items-center gap-3 mb-6">
-        <Link to="/admin/dashboard" className="text-gray-400 hover:text-gray-600 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
         <h1 className="text-2xl font-bold text-gray-800">All Orders</h1>
         <span className="ml-auto text-sm text-gray-400 mr-2">{total} order{total === 1 ? '' : 's'}</span>
-        <Link
-          to="/"
-          className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-3 py-1.5 rounded-full transition-colors"
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-          View Website
-        </Link>
       </div>
 
       {/* Search + status filter */}

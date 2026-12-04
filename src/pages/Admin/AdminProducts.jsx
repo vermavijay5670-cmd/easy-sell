@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase, supabaseConfigured } from '../../lib/supabase'
 import { resizeImage } from '../../lib/image'
 import { products as localProducts } from '../../data/products'
@@ -7,7 +6,7 @@ import { useSettings } from '../../context/SettingsContext'
 import { useProducts } from '../../context/ProductsContext'
 import toast from 'react-hot-toast'
 import {
-  Save, ArrowLeft, ToggleLeft, ToggleRight, ExternalLink,
+  Save, ToggleLeft, ToggleRight,
   Plus, Trash2, Pencil, Camera, Upload, X, Loader2, ImageIcon,
 } from 'lucide-react'
 
@@ -234,19 +233,12 @@ export default function AdminProducts() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-wrap items-center gap-3 mb-6">
-        <Link to="/admin/dashboard" className="text-gray-400 hover:text-gray-600 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
         <h1 className="text-2xl font-bold text-gray-800">Manage Products</h1>
         <div className="ml-auto flex items-center gap-2">
           <button onClick={() => setModal('new')}
             className="flex items-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-4 py-1.5 rounded-full transition-colors">
             <Plus className="w-4 h-4" /> Add Product
           </button>
-          <Link to="/"
-            className="flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium px-3 py-1.5 rounded-full transition-colors">
-            <ExternalLink className="w-3.5 h-3.5" /> View Website
-          </Link>
         </div>
       </div>
 
