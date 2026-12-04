@@ -43,60 +43,67 @@ export default function AdminLayout() {
     navigate('/admin')
   }
 
+  // one sidebar row; the current section is drawn as the light pill between the two dark parts
+  const renderItem = ({ to, label, icon: Icon }, isActive) => (
+    <NavLink
+      to={to}
+      title={collapsed ? label : undefined}
+      className={
+        isActive
+          ? `flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-4 ml-0.5 bg-slate-200/95 text-amber-600 font-semibold shadow-lg shadow-slate-900/20 ${collapsed ? 'mr-0.5' : 'mr-0'}`
+          : 'flex items-center gap-3 rounded-full mx-3 pr-4 py-1.5 text-slate-200 hover:bg-white/10 font-medium transition-colors'
+      }
+    >
+      <span className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center ${isActive ? 'bg-amber-500 text-slate-950' : ''}`}>
+        <Icon className="w-5 h-5" />
+      </span>
+      {!collapsed && <span className="truncate">{label}</span>}
+    </NavLink>
+  )
+
   return (
     <div className="min-h-screen bg-slate-50">
       {/* ───────── Desktop: floating sidebar on the left ───────── */}
       <aside
         aria-label="Admin menu"
-        className={`hidden lg:flex fixed left-3 top-3 bottom-3 z-30 flex-col gap-2 transition-[width] duration-300 ${collapsed ? 'w-[84px]' : 'w-72'}`}
+        className={`hidden lg:flex fixed left-3 top-3 bottom-3 z-30 flex-col transition-[width] duration-300 ${collapsed ? 'w-[84px]' : 'w-72'}`}
       >
-        <div className="relative bg-slate-950 rounded-3xl px-4 pt-5 pb-8 shadow-xl shadow-slate-900/20">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-slate-100">
-              <Cog className="w-6 h-6" />
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <p className="text-white font-bold leading-tight truncate">{shopName}</p>
-                <p className="text-[10px] tracking-[0.2em] text-slate-400 font-semibold">ADMIN PANEL</p>
+        {/* dark top part: brand + the sections above the current one */}
+        <div className="bg-slate-950 rounded-3xl shadow-xl shadow-slate-900/20">
+          <div className="relative px-4 pt-5 pb-11">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-slate-100">
+                <Cog className="w-6 h-6" />
               </div>
-            )}
+              {!collapsed && (
+                <div className="min-w-0">
+                  <p className="text-white font-bold leading-tight truncate">{shopName}</p>
+                  <p className="text-[10px] tracking-[0.2em] text-slate-400 font-semibold">ADMIN PANEL</p>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => setCollapsed(c => !c)}
+              aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
+              className="absolute bottom-3 left-4 w-14 h-7 rounded-full bg-lime-300 hover:bg-lime-200 text-slate-900 flex items-center justify-center shadow-[0_0_18px_rgba(190,242,100,0.45)] transition-colors"
+            >
+              <ChevronLeft className={`w-4 h-4 transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
+            </button>
           </div>
-          <button
-            onClick={() => setCollapsed(c => !c)}
-            aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
-            className="absolute -bottom-3 left-4 w-14 h-7 rounded-full bg-lime-300 hover:bg-lime-200 text-slate-900 flex items-center justify-center shadow-lg transition-colors"
-          >
-            <ChevronLeft className={`w-4 h-4 transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
-          </button>
+          {activeIndex > 0 && (
+            <ul className="space-y-1 pb-4">
+              {ADMIN_NAV.slice(0, activeIndex).map(item => <li key={item.to}>{renderItem(item, false)}</li>)}
+            </ul>
+          )}
         </div>
 
-        <nav className="flex-1 flex flex-col bg-slate-950 rounded-3xl py-4 shadow-xl shadow-slate-900/20">
+        {/* the current section sits between the two dark parts */}
+        <div className="my-1.5 shrink-0">{renderItem(ADMIN_NAV[activeIndex], true)}</div>
+
+        {/* dark bottom part: the sections below + website link, user, log out */}
+        <div className="flex-1 flex flex-col bg-slate-950 rounded-3xl py-4 shadow-xl shadow-slate-900/20">
           <ul className="space-y-1">
-            {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
-              <li key={to}>
-                <NavLink
-                  to={to}
-                  title={collapsed ? label : undefined}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-full py-1.5 transition-colors ${
-                      isActive
-                        ? '-ml-2.5 mr-3 pl-2.5 pr-4 bg-slate-100 text-amber-600 font-semibold shadow-md'
-                        : 'mx-3 pr-4 text-slate-200 hover:bg-white/10 font-medium'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-colors ${isActive ? 'bg-amber-500 text-slate-950' : ''}`}>
-                        <Icon className="w-5 h-5" />
-                      </span>
-                      {!collapsed && <span className="truncate">{label}</span>}
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
+            {ADMIN_NAV.slice(activeIndex + 1).map(item => <li key={item.to}>{renderItem(item, false)}</li>)}
           </ul>
 
           <div className="mt-auto space-y-1 mx-3">
@@ -118,7 +125,7 @@ export default function AdminLayout() {
               {!collapsed && <span>Log out</span>}
             </button>
           </div>
-        </nav>
+        </div>
       </aside>
 
       {/* ───────── Phone / tablet: slim top bar ───────── */}
