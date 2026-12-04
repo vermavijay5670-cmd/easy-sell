@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { ShoppingBag, Package, DollarSign, Archive, Settings } from 'lucide-react'
+import { ShoppingBag, Package, DollarSign, Archive } from 'lucide-react'
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({ total: 0, pending: 0, revenue: 0, products: 0 })
@@ -64,25 +63,6 @@ export default function AdminDashboard() {
               <p className="text-xl font-bold text-gray-800 mt-0.5">{card.value}</p>
             </div>
           ))}
-        </div>
-
-        {/* Quick Links */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Link to="/admin/orders" className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow group">
-            <ShoppingBag className="w-8 h-8 text-orange-500 mb-3 group-hover:scale-110 transition-transform" />
-            <h3 className="font-semibold text-gray-800 text-lg">Manage Orders</h3>
-            <p className="text-sm text-gray-500 mt-1">View and update all customer orders</p>
-          </Link>
-          <Link to="/admin/products" className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow group">
-            <Archive className="w-8 h-8 text-green-600 mb-3 group-hover:scale-110 transition-transform" />
-            <h3 className="font-semibold text-gray-800 text-lg">Manage Products</h3>
-            <p className="text-sm text-gray-500 mt-1">Edit stock and product visibility</p>
-          </Link>
-          <Link to="/admin/settings" className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow group">
-            <Settings className="w-8 h-8 text-blue-500 mb-3 group-hover:scale-110 transition-transform" />
-            <h3 className="font-semibold text-gray-800 text-lg">Shop Settings</h3>
-            <p className="text-sm text-gray-500 mt-1">Shop name, contact details and footer text</p>
-          </Link>
         </div>
       </div>
     </div>
