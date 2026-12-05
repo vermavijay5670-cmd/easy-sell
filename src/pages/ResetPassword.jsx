@@ -5,6 +5,7 @@ import { useSettings } from '../context/SettingsContext'
 import toast from 'react-hot-toast'
 import { Leaf, Loader2 } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 const input = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400'
 
@@ -12,6 +13,7 @@ const input = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-w
 // with a temporary recovery session, which lets us set a new password.
 export default function ResetPassword() {
   const { t } = useLang()
+  useSeo({ title: 'Reset Password', noindex: true })
   const { customer, customerLoading, updatePassword } = useCustomerAuth()
   const { shopName } = useSettings()
   const navigate = useNavigate()

@@ -4,9 +4,11 @@ import { supabase } from '../lib/supabase'
 import OrderTimeline, { STATUS_INFO } from '../components/OrderTimeline'
 import { Search, Loader2 } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 export default function TrackOrder() {
   const { t } = useLang()
+  useSeo({ title: 'Track Order', noindex: true })
   const [params] = useSearchParams()
   const [orderId, setOrderId] = useState(params.get('id') || '')
   const [phone, setPhone] = useState('')

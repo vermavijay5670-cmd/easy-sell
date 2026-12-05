@@ -117,8 +117,6 @@ export function SettingsProvider({ children }) {
       .catch(() => setStatus('error'))
   }, [apply])
 
-  useEffect(() => { document.title = settings.shop_name }, [settings.shop_name])
-
   const updateSettings = async (values) => {
     const { data, error } = await supabase
       .from('shop_settings')

@@ -4,6 +4,8 @@ import { useProducts } from '../context/ProductsContext'
 import { useSettings } from '../context/SettingsContext'
 import ProductCard from '../components/ProductCard'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
+import { firstLine, organizationJsonLd } from '../lib/seoShared'
 
 // SVG punched-plate pattern for hero background
 function PunchedPattern() {
@@ -32,6 +34,11 @@ export default function Home() {
   const { t } = useLang()
   const { products } = useProducts()
   const { shopName, settings, categories } = useSettings()
+  useSeo({
+    absoluteTitle: `${shopName} - ${firstLine(t(settings.hero_title))}`,
+    path: '/',
+    jsonLd: organizationJsonLd({ site: typeof window === 'undefined' ? '' : window.location.origin, settings, shopName }),
+  })
   const [heroTop, ...heroRest] = t(settings.hero_title).split('\n')
   const testimonials = settings.testimonials || []
   const featuredProducts = products.slice(0, 8)

@@ -10,9 +10,11 @@ import { useProducts } from '../context/ProductsContext'
 import OrderTimeline, { STATUS_INFO } from '../components/OrderTimeline'
 import { Leaf, Package, LogOut, ShoppingBag, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 export default function CustomerOrders() {
   const { t, lang } = useLang()
+  useSeo({ title: 'My Orders', noindex: true })
   const { customer, signOut, customerLoading } = useCustomerAuth()
   const { shopName, settings } = useSettings()
   const [cancelling, setCancelling] = useState(null)

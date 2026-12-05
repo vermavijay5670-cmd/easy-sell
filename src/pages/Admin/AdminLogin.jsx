@@ -4,8 +4,10 @@ import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
 import toast from 'react-hot-toast'
 import { Leaf, Loader2, ArrowLeft } from 'lucide-react'
+import { useSeo } from '../../lib/useSeo'
 
 export default function AdminLogin() {
+  useSeo({ title: 'Admin', noindex: true })
   const { adminLogin, admin, loading: authLoading } = useAuth()
   const { shopName } = useSettings()
   const navigate = useNavigate()

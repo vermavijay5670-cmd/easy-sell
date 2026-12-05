@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
 import { Home, ShoppingBag } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 export default function NotFound() {
   const { t } = useLang()
+  useSeo({ title: 'Page not found', noindex: true })
   return (
     <div className="max-w-md mx-auto px-4 py-20 text-center">
       <span className="text-6xl">🥕</span>

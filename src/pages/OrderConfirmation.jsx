@@ -1,9 +1,11 @@
 import { useLocation, Link, Navigate } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 export default function OrderConfirmation() {
   const { t } = useLang()
+  useSeo({ title: 'Order Placed Successfully!', noindex: true })
   const { state } = useLocation()
 
   // refreshed or opened directly: the order itself is safe, just send them to their orders

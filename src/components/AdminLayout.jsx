@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-do
 import { LayoutDashboard, ShoppingBag, Package, Settings, ChevronLeft, ExternalLink, LogOut, Cog } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
+import { useSeo } from '../lib/useSeo'
 
 // Admin screens: floating dark sidebar on desktop, bottom tab bar with a raised round
 // button on phones and tablets.
@@ -31,6 +32,7 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useCollapsed()
+  useSeo({ title: 'Admin', noindex: true })
 
   const activeIndex = Math.max(0, ADMIN_NAV.findIndex(n => pathname.startsWith(n.to)))
   const ActiveIcon = ADMIN_NAV[activeIndex].icon

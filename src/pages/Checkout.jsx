@@ -7,6 +7,7 @@ import { supabase, supabaseConfigured } from '../lib/supabase'
 import toast from 'react-hot-toast'
 import { ShoppingBag, Loader2 } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 const INITIAL_FORM = {
   fullName: '', email: '', phone: '', address: '',
@@ -47,6 +48,7 @@ function Field({ label, name, type, required, placeholder, as, value, onChange, 
 
 export default function Checkout() {
   const { t, localize } = useLang()
+  useSeo({ title: 'Checkout', noindex: true })
   const { cart, cartTotal, clearCart } = useCart()
   const { customer, customerLoading } = useCustomerAuth()
   const { refresh: refreshProducts } = useProducts()

@@ -159,7 +159,7 @@ The 20 sample products are disposable plates, bowls, cups and cutlery, without p
 In Supabase go to **Authentication**:
 
 1. **Sign In / Providers → Email:** make sure Email is turned on.
-   - **Confirm email:** if this is on, new customers must click a link in an email before they can log in. This is the best protection against fake accounts filling up your orders and using up your stock. Supabase's built-in email service only sends a few emails per hour, so for a real shop **turn it on and connect your own email service** (Authentication → Emails → SMTP Settings). While you are only testing, you can leave it off, but turn it on before the shop goes public. If it stays off, the per-phone and per-hour order limits from file 9 are the only protection against abuse.
+   - **Confirm email (turn this ON):** with it ON, a new customer gets an e-mail with a link and cannot log in until they click it. With it OFF, anyone can sign up with any e-mail address and is logged in at once, which is how fake accounts and junk orders get in. In this website the signup page then shows a "Check your email" screen with a resend button. **Supabase's built-in e-mail sender only delivers to your own team members and allows only a few e-mails per hour, so for real customers you must also set up your own e-mail service (next step).**
 2. **URL Configuration:**
    - **Site URL:** `http://localhost:5173` for now (change it to your real website address in step 10).
    - **Redirect URLs:** add `http://localhost:5173/**`
@@ -323,7 +323,31 @@ An extra database-level test for developers is described in `tests/README.md`.
 
 **Hindi version of the website.** The EN / हिं switch in the header changes the whole customer side of the shop to Hindi and remembers the choice on that phone or computer. All fixed texts (buttons, menus, forms, messages, order statuses, categories, banner and home page texts that you have not changed) are translated from `src/i18n/hi.js`: edit a Hindi sentence there, keeping any `{placeholders}` as they are. Product names and descriptions show in Hindi when you filled in the Hindi fields of the product, otherwise they stay as you typed them. Texts that you typed yourself in Shop Settings (for example a changed banner or heading), reviews, and units such as "Per Sheet" are shown as written. The admin screens stay in English. A new English text added to the code is shown in English in Hindi mode until you add it to `hi.js` (the tests list any that are missing).
 
+## Search engines and link previews (SEO)
+
+What is already set up, with nothing to configure:
+- Every page has its own title and description, a canonical link and link-preview tags. Cart, checkout, login, my orders, track order, admin and the "page not found" page are marked `noindex`, so they never show up in Google.
+- The home page carries structured data about the shop (name, phone, e-mail, address, social links) and every product page carries product data (name, photo, price in INR, in stock or out of stock) that Google can show as rich results.
+- `/sitemap.xml` is created on the fly from your products and categories, and `/robots.txt` keeps private pages out and points to the sitemap. Both only work on Vercel (they live in the `api/` folder) and need the two `VITE_SUPABASE_` variables set in the Vercel project, which you already have.
+- When someone shares a product link on WhatsApp, Facebook, Telegram or X, the preview shows that product's own name, photo and price, because those apps are sent to `api/product-meta.js`.
+
+Steps for you:
+1. After the site is live, open [Google Search Console](https://search.google.com/search-console), add your website, and under *Sitemaps* submit `sitemap.xml`. Do the same in Bing Webmaster Tools if you like.
+2. Optional: in Vercel → Settings → Environment Variables add `VITE_SITE_URL` with your main address (for example `https://www.yourshop.in`) and redeploy. It is used for the preview picture and the sitemap. If you skip it, Vercel's own production address is used.
+3. Replace `public/og-image.png` (1200 × 630 pixels) with your own picture. It is the preview shown when the home page is shared.
+4. If you rename the shop, also change the name in `index.html` (title, `og:title`, `og:site_name`) and in `vite.config.js` (`manifest`). The shop name inside the pages follows Admin → Shop Settings by itself.
+5. Write a real description for each product in Admin → Manage Products. It becomes the text Google shows under the title.
+
 **Admin menu.** After logging in at `/admin`, the admin area has four sections: Dashboard, Manage Orders, Manage Products and Shop Settings. On a computer they are in a dark sidebar on the left (the green button at its top collapses it to icons only, and it remembers your choice). On phones and tablets the same sections are a tab bar at the bottom with a raised round button on the current section. To add or rename a section, edit the `ADMIN_NAV` list at the top of `src/components/AdminLayout.jsx` and add the page route in `src/App.jsx`.
+
+**Verification e-mails for new customers (set up once).** In your Supabase project:
+1. *Authentication → Sign In / Providers → Email*: switch **Confirm email** ON and save.
+2. *Authentication → Emails → SMTP Settings*: switch **Enable custom SMTP** ON and fill in the details of an e-mail service. Free options that work without owning a domain or with one: Brevo (about 300 e-mails a day, verify your sender address), Gmail (turn on 2-step verification, create an *App password*, host `smtp.gmail.com`, port `465`), or Resend (needs a domain). Use your shop's e-mail as the sender and save.
+3. *Authentication → URL Configuration*: set **Site URL** to your live website address and add `https://your-website-address/**` under **Redirect URLs**. The link in the e-mail brings the customer back to the login page of your website.
+4. Optional: *Authentication → Emails → Templates → Confirm signup* lets you write the e-mail in your shop's words (the Hindi version is not automatic).
+5. Test it: sign up in a private window with a fresh e-mail address. You should get the e-mail within a minute (check spam the first time), and logging in before clicking the link shows the "Check your email" screen again.
+
+Accounts created while Confirm email was OFF stay valid. To remove junk accounts, open *Authentication → Users*.
 
 **Editing the home page text.** In Admin → Shop Settings there is a **Home Page Text** box: button labels, section headings, the three "Why choose us" cards and the bottom call-to-action. Leave a box empty to use the standard text. On a project that is already running, run `supabase-migration-home-content.sql` once in the SQL Editor first (new projects get the column automatically). Until you run it the website keeps working with the standard texts, but saving home page text will show an error.
 

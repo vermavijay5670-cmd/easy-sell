@@ -5,6 +5,10 @@ import { Plus, Minus, ShoppingCart, ArrowLeft, Ruler, Shield, Layers, CheckCircl
 import toast from 'react-hot-toast'
 import ProductGallery from '../components/ProductGallery'
 import { useLang } from '../context/LanguageContext'
+import { useSettings } from '../context/SettingsContext'
+import { useSeo } from '../lib/useSeo'
+import { productJsonLd, absoluteUrl } from '../lib/seoShared'
+import { photosOf } from '../lib/media'
 
 const highlights = [
   { icon: <Ruler className="w-4 h-4" />, text: 'CNC precision-punched' },
@@ -17,6 +21,15 @@ export default function ProductDetail() {
   const { id } = useParams()
   const { products, loading } = useProducts()
   const product = products.find(p => p.id === Number(id))
+  const { shopName } = useSettings()
+  useSeo(product ? {
+    title: localize(product, 'name'),
+    description: localize(product, 'description') || undefined,
+    image: absoluteUrl(window.location.origin, photosOf(product)[0]) || undefined,
+    path: `/products/${product.id}`,
+    type: 'product',
+    jsonLd: productJsonLd({ site: window.location.origin, product, shopName }),
+  } : { title: 'Product not found', noindex: true })
   const { cart, addToCart, updateQuantity } = useCart()
   const cartItem = cart.find(item => item.id === product?.id)
 
@@ -32,7 +45,7 @@ export default function ProductDetail() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
         <span className="text-6xl">😕</span>
-        <p className="text-xl font-semibold text-slate-700 mt-4">{t('Product not found')}</p>
+        <h1 className="text-xl font-semibold text-slate-700 mt-4">{t('Product not found')}</h1>
         <Link to="/products" className="mt-4 inline-block text-amber-600 hover:underline">{t('← Back to Products')}</Link>
       </div>
     )

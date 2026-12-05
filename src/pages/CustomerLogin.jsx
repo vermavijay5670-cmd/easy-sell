@@ -1,18 +1,20 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom'
 import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import toast from 'react-hot-toast'
-import { Leaf, Loader2, Eye, EyeOff } from 'lucide-react'
+import { Leaf, Loader2, Eye, EyeOff, MailCheck } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 // Field component defined OUTSIDE to avoid focus-loss bug
 function Field({ label, name, type, placeholder, value, onChange, error, rightElement }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      <label htmlFor={`field-${name}`} className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
       <div className="relative">
         <input
+          id={`field-${name}`}
           type={type || 'text'}
           name={name}
           value={value}
@@ -29,7 +31,8 @@ function Field({ label, name, type, placeholder, value, onChange, error, rightEl
 
 export default function CustomerLogin() {
   const { t } = useLang()
-  const { signIn, signUp, resetPassword, customer } = useCustomerAuth()
+  useSeo({ title: 'Login', noindex: true })
+  const { signIn, signUp, resendVerification, resetPassword, customer } = useCustomerAuth()
   const { shopName } = useSettings()
   const navigate = useNavigate()
   const location = useLocation()
@@ -39,6 +42,14 @@ export default function CustomerLogin() {
   const [showPassword, setShowPassword] = useState(false)
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '' })
   const [errors, setErrors] = useState({})
+  const [verifyEmail, setVerifyEmail] = useState('') // address the verification link was sent to
+  const [cooldown, setCooldown] = useState(0) // seconds until "resend" can be used again
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setTimeout(() => setCooldown(c => c - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [cooldown])
 
   // Redirect if already logged in
   if (customer) return <Navigate to={redirectTo} replace />
@@ -65,6 +76,14 @@ export default function CustomerLogin() {
     return e
   }
 
+  // turns the technical messages of the sign-in service into something a customer can act on
+  const friendly = (err, fallback) => {
+    const msg = String(err?.message || '')
+    if (err?.status === 429 || /rate limit|too many/i.test(msg)) return t('Too many attempts. Please wait a few minutes and try again.')
+    if (/confirmation email|not authorized|smtp|sending .*email/i.test(msg)) return t('We could not send the verification email. Please try again later or call the shop.')
+    return msg || fallback
+  }
+
   const handleLogin = async (e) => {
     e.preventDefault()
     const errs = validateLogin()
@@ -75,7 +94,13 @@ export default function CustomerLogin() {
       toast.success(t('Welcome back! 🌿'))
       navigate(redirectTo, { replace: true })
     } catch (err) {
-      toast.error(err.message || t('Login failed'))
+      if (/email not confirmed/i.test(String(err?.message))) {
+        setVerifyEmail(form.email.trim())
+        setTab('verify')
+        toast.error(t('Please verify your email first. Check your inbox for the link.'))
+      } else {
+        toast.error(friendly(err, t('Login failed')))
+      }
     } finally {
       setLoading(false)
     }
@@ -91,12 +116,31 @@ export default function CustomerLogin() {
       if (data?.session) {
         toast.success(t('Account created! 🌿'))
         navigate(redirectTo, { replace: true })
-      } else {
-        toast.success(t('Account created! Check your email to confirm, then log in.'))
+      } else if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        // the service answers like this when the address already has an account
+        toast.error(t('This email already has an account. Please log in, or use "Forgot password?".'))
         setTab('login')
+      } else {
+        setVerifyEmail(form.email.trim())
+        setCooldown(60)
+        setTab('verify')
       }
     } catch (err) {
-      toast.error(err.message || t('Signup failed'))
+      toast.error(friendly(err, t('Signup failed')))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleResend = async () => {
+    if (cooldown > 0 || loading) return
+    setLoading(true)
+    try {
+      await resendVerification(verifyEmail)
+      toast.success(t('Verification email sent again.'))
+      setCooldown(60)
+    } catch (err) {
+      toast.error(friendly(err, t('Could not resend the email')))
     } finally {
       setLoading(false)
     }
@@ -136,17 +180,17 @@ export default function CustomerLogin() {
             {shopName}
           </Link>
           <h1 className="text-2xl font-bold text-gray-800">
-            {tab === 'login' ? t('Welcome Back!') : tab === 'forgot' ? t('Reset Password') : t('Create Account')}
+            {tab === 'login' ? t('Welcome Back!') : tab === 'forgot' ? t('Reset Password') : tab === 'verify' ? t('Check your email') : t('Create Account')}
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             {location.state?.from === '/checkout'
               ? t('Please log in or sign up to place your order')
-              : tab === 'login' ? t('Login to track your orders') : tab === 'forgot' ? t('We\'ll email you a link to set a new password') : t('Join {shop} today', { shop: shopName })}
+              : tab === 'verify' ? t('One more step to activate your account') : tab === 'login' ? t('Login to track your orders') : tab === 'forgot' ? t('We\'ll email you a link to set a new password') : t('Join {shop} today', { shop: shopName })}
           </p>
         </div>
 
         {/* Tabs */}
-        {tab !== 'forgot' && <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+        {tab !== 'forgot' && tab !== 'verify' && <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
           {['login', 'signup'].map(k => (
             <button
               key={k}
@@ -157,6 +201,22 @@ export default function CustomerLogin() {
             </button>
           ))}
         </div>}
+
+        {/* Verification screen: shown after signing up, until the customer clicks the link in the email */}
+        {tab === 'verify' && (
+          <div className="text-center space-y-4" role="status">
+            <div className="mx-auto w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center"><MailCheck className="w-8 h-8" /></div>
+            <p className="text-gray-700">{t('We sent a verification link to {email}. Click it to activate your account, then log in.', { email: verifyEmail })}</p>
+            <p className="text-sm text-gray-500">{t("Didn't get it? Check your spam folder or send it again.")}</p>
+            <button type="button" onClick={handleResend} disabled={cooldown > 0 || loading}
+              className="w-full border-2 border-amber-500 text-amber-700 hover:bg-amber-50 disabled:opacity-50 disabled:hover:bg-transparent font-bold py-3 rounded-xl transition-colors">
+              {cooldown > 0 ? t('Resend in {s}s', { s: cooldown }) : t('Resend verification email')}
+            </button>
+            <button type="button" onClick={() => { setTab('login'); setErrors({}) }} className="w-full text-sm text-gray-500 hover:text-gray-700">
+              {t('← Back to login')}
+            </button>
+          </div>
+        )}
 
         {/* Forgot Password Form */}
         {tab === 'forgot' && (

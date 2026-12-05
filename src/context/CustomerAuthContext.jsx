@@ -21,10 +21,19 @@ export function CustomerAuthProvider({ children }) {
   const signUp = async (email, password, fullName) => {
     const { data, error } = await supabase.auth.signUp({
       email, password,
-      options: { data: { full_name: fullName } },
+      // the link in the verification email brings the customer back to the login page of this site
+      options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/login` },
     })
     if (error) throw error
     return data // data.session is null when email confirmation is required
+  }
+
+  const resendVerification = async (email) => {
+    const { error } = await supabase.auth.resend({
+      type: 'signup', email,
+      options: { emailRedirectTo: `${window.location.origin}/login` },
+    })
+    if (error) throw error
   }
 
   const signIn = async (email, password) => {
@@ -51,7 +60,7 @@ export function CustomerAuthProvider({ children }) {
   }
 
   return (
-    <CustomerAuthContext.Provider value={{ customer, customerLoading, signUp, signIn, signOut, resetPassword, updatePassword }}>
+    <CustomerAuthContext.Provider value={{ customer, customerLoading, signUp, resendVerification, signIn, signOut, resetPassword, updatePassword }}>
       {children}
     </CustomerAuthContext.Provider>
   )

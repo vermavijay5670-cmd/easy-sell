@@ -6,6 +6,8 @@ import CategoryFilter from '../components/CategoryFilter'
 import SearchBar from '../components/SearchBar'
 import { SlidersHorizontal, Package } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSettings } from '../context/SettingsContext'
+import { useSeo } from '../lib/useSeo'
 
 const SORT_OPTIONS = [
   { value: 'default',    label: 'Default' },
@@ -22,6 +24,15 @@ export default function Products() {
 
   const [search, setSearch]     = useState('')
   const [category, setCategory] = useState(initialCategory)
+  const { categories: shopCategories, shopName } = useSettings()
+  const seoCategory = category !== 'all' ? shopCategories.find(c => c.id === category) : null
+  useSeo({
+    title: seoCategory ? seoCategory.name : 'Products',
+    path: category !== 'all' ? `/products?category=${encodeURIComponent(category)}` : '/products',
+    description: seoCategory
+      ? `Buy ${seoCategory.name} online from ${shopName}. Choose the size, hole pattern and material you need and order with delivery across India.`
+      : `All products from ${shopName}: browse by category, compare sizes and prices, and order online.`,
+  })
   const [sort, setSort]         = useState('default')
 
   useEffect(() => {

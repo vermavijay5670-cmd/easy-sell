@@ -2,9 +2,11 @@ import { useCart } from '../context/CartContext'
 import { Link } from 'react-router-dom'
 import { ShoppingBag } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import { useSeo } from '../lib/useSeo'
 
 export default function Cart() {
   const { t } = useLang()
+  useSeo({ title: 'Cart', noindex: true })
   const { cart, setIsCartOpen } = useCart()
 
   return (

@@ -1,11 +1,37 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// Link previews (WhatsApp, Facebook ...) need the preview picture as a full web address and do not run
+// JavaScript, so it is written into index.html when the site is built. It uses VITE_SITE_URL if you set it,
+// otherwise the production address Vercel provides. Without either, the preview picture is left out.
+function seoHtml() {
+  let site = ''
+  return {
+    name: 'seo-html',
+    configResolved(config) {
+      const env = loadEnv(config.mode, process.cwd(), '')
+      const raw = env.VITE_SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
+      site = raw.replace(/\/+$/, '')
+    },
+    transformIndexHtml(html) {
+      if (!site) return html
+      const tags = [
+        `<meta property="og:image" content="${site}/og-image.png" />`,
+        '<meta property="og:image:width" content="1200" />',
+        '<meta property="og:image:height" content="630" />',
+        `<meta name="twitter:image" content="${site}/og-image.png" />`,
+      ].join('\n    ')
+      return html.replace('</head>', `    ${tags}\n  </head>`)
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    seoHtml(),
     // Makes the site installable as an app (home-screen icon, full screen) and lets it open offline.
     // Orders, products and login always go to the live database; only the app shell and pictures are cached.
     VitePWA({
@@ -39,6 +65,8 @@ export default defineConfig({
         // the PDF libraries are big and rarely used: cache them only when first needed
         globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*'],
         navigateFallback: '/index.html',
+        // these are produced by the server, so the installed app must not answer them with the shop page
+        navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
