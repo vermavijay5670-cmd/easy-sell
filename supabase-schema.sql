@@ -49,7 +49,11 @@ CREATE TABLE IF NOT EXISTS products (
   pitch_mm        DECIMAL(6,2), -- centre-to-centre distance in mm
   thickness_mm    DECIMAL(5,2), -- sheet thickness in mm
   sheet_width_mm  INTEGER,      -- width in mm
-  sheet_length_mm INTEGER       -- length in mm
+  sheet_length_mm INTEGER,      -- length in mm
+  images          JSONB         NOT NULL DEFAULT '[]'::jsonb, -- up to 4 photo URLs, first = main photo
+  media_url       TEXT,         -- optional video or photo link
+  name_hi         TEXT,         -- optional Hindi name
+  description_hi  TEXT          -- optional Hindi description
 );
 
 -- If the products table already existed from an older version of this project, add the plate columns.
@@ -60,6 +64,10 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS pitch_mm        DECIMAL(6,2);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS thickness_mm    DECIMAL(5,2);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS sheet_width_mm  INTEGER;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS sheet_length_mm INTEGER;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS images         JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS media_url      TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS name_hi        TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS description_hi TEXT;
 
 -- ─────────────────────────────────────────────────────────────
 -- 3. SHOP SETTINGS TABLE

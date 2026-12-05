@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, supabaseConfigured } from '../../lib/supabase'
 import { resizeImage } from '../../lib/image'
+import { MAX_PHOTOS, MAX_MEDIA_URL, isValidMediaUrl, parseMedia, photosOf, storagePathOf } from '../../lib/media'
 import { products as localProducts } from '../../data/products'
 import { useSettings } from '../../context/SettingsContext'
 import { useProducts } from '../../context/ProductsContext'
@@ -11,19 +12,24 @@ import {
 } from 'lucide-react'
 
 const BUCKET = 'product-images'
-const EMPTY = { name: '', category: '', price: '', unit: '', stock: '', badge: '', description: '', image: '' }
+const EMPTY = { name: '', category: '', price: '', unit: '', stock: '', badge: '', description: '', media_url: '', name_hi: '', description_hi: '' }
 
 // Defined outside AdminProducts so inputs never lose focus while typing
 function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const isEdit = !!product
-  const [form, setForm] = useState(product ? { ...EMPTY, ...product, badge: product.badge || '', description: product.description || '' } : { ...EMPTY, category: categories[0]?.id || '' })
-  const [file, setFile] = useState(null)       // newly picked image (Blob/File)
-  const [preview, setPreview] = useState(product?.image || '')
+  const [form, setForm] = useState(product
+    ? { ...EMPTY, ...product, badge: product.badge || '', description: product.description || '', media_url: product.media_url || '', name_hi: product.name_hi || '', description_hi: product.description_hi || '' }
+    : { ...EMPTY, category: categories[0]?.id || '' })
+  // photos: saved ones { key, url, preview } and newly picked ones { key, file, preview }
+  const [photos, setPhotos] = useState(() => photosOf(product).map(url => ({ key: url, url, preview: url })))
   const [saving, setSaving] = useState(false)
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
+  const photosRef = useRef(photos)
+  photosRef.current = photos
 
-  useEffect(() => () => { if (preview.startsWith('blob:')) URL.revokeObjectURL(preview) }, [preview])
+  // free the temporary previews when the form closes
+  useEffect(() => () => { photosRef.current.forEach(p => { if (p.file) URL.revokeObjectURL(p.preview) }) }, [])
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -34,15 +40,30 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const set = (e) => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
 
   const pick = (e) => {
-    const f = e.target.files?.[0]
+    const files = Array.from(e.target.files || [])
     e.target.value = ''
-    if (!f) return
-    if (!f.type.startsWith('image/')) return toast.error('Please choose an image file')
-    setFile(f)
-    setPreview(URL.createObjectURL(f))
+    if (!files.length) return
+    const images = files.filter(f => f.type.startsWith('image/'))
+    if (images.length < files.length) toast.error('Only image files can be added')
+    const room = MAX_PHOTOS - photos.length
+    if (images.length > room) toast.error(`You can add up to ${MAX_PHOTOS} photos`)
+    const added = images.slice(0, Math.max(0, room)).map(file => ({
+      key: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, file, preview: URL.createObjectURL(file),
+    }))
+    if (added.length) setPhotos(prev => [...prev, ...added])
   }
 
-  const uploadImage = async () => {
+  const removePhoto = (key) => setPhotos(prev => {
+    const gone = prev.find(p => p.key === key)
+    if (gone?.file) URL.revokeObjectURL(gone.preview)
+    return prev.filter(p => p.key !== key)
+  })
+  const makeMain = (key) => setPhotos(prev => {
+    const item = prev.find(p => p.key === key)
+    return item ? [item, ...prev.filter(p => p.key !== key)] : prev
+  })
+
+  const uploadImage = async (file) => {
     const blob = await resizeImage(file)
     const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
     const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' })
@@ -54,12 +75,20 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
     e.preventDefault()
     if (!form.name.trim()) return toast.error('Product name is required')
     if (!(Number(form.price) > 0)) return toast.error('Enter a valid price')
-    if (!form.unit.trim()) return toast.error('Enter a unit, e.g. 1 kg')
-    if (!isEdit && !file) return toast.error('Add a photo (take one or upload)')
+    if (!form.unit.trim()) return toast.error('Enter a unit, e.g. 1 sheet')
+    if (!isEdit && photos.length === 0) return toast.error('Add at least one photo (take one or upload)')
+    const link = form.media_url.trim()
+    if (link && !isValidMediaUrl(link)) return toast.error('The video / photo link must start with http:// or https://')
 
     setSaving(true)
+    const uploaded = [] // new files, so they can be removed again if saving fails
     try {
-      const image = file ? await uploadImage() : form.image
+      const urls = await Promise.all(photos.map(async (p) => {
+        if (!p.file) return p.url
+        const url = await uploadImage(p.file)
+        uploaded.push(url)
+        return url
+      }))
       const row = {
         name: form.name.trim(),
         category: form.category,
@@ -68,17 +97,28 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
         stock: Math.max(0, Math.floor(Number(form.stock) || 0)),
         badge: form.badge.trim() || null,
         description: form.description.trim(),
-        image,
+        images: urls,
+        image: urls[0] || null,
+        media_url: link || null,
+        name_hi: form.name_hi.trim() || null,
+        description_hi: form.description_hi.trim() || null,
       }
       const q = isEdit
         ? supabase.from('products').update(row).eq('id', product.id)
         : supabase.from('products').insert([{ ...row, id: nextId, active: true }])
       const { error } = await q
       if (error) throw error
+      // best effort: delete the files of photos that were taken out
+      const gone = photosOf(product).filter(u => !urls.includes(u)).map(u => storagePathOf(u, BUCKET)).filter(Boolean)
+      if (gone.length) supabase.storage.from(BUCKET).remove(gone).catch(() => {})
       toast.success(isEdit ? 'Product updated!' : 'Product added!')
       onSaved()
     } catch (err) {
-      toast.error(err.message || 'Save failed')
+      const orphan = uploaded.map(u => storagePathOf(u, BUCKET)).filter(Boolean)
+      if (orphan.length) supabase.storage.from(BUCKET).remove(orphan).catch(() => {})
+      const msg = err.message || 'Save failed'
+      toast.error(/column .*(images|media_url|name_hi|description_hi)|schema cache/i.test(msg)
+        ? msg + ' (run supabase-migration-product-media.sql in Supabase first)' : msg)
     } finally {
       setSaving(false)
     }
@@ -86,6 +126,9 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
 
   const input = 'w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400'
   const label = 'block text-sm font-medium text-gray-700 mb-1'
+  const full = photos.length >= MAX_PHOTOS
+  const linkKind = form.media_url.trim() ? parseMedia(form.media_url)?.kind : null
+  const kindText = { youtube: 'YouTube video', vimeo: 'Vimeo video', video: 'Video file', image: 'Photo', link: 'Link (shown as a button)' }
 
   return (
     <div role="presentation" className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
@@ -96,32 +139,43 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
           <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
         </div>
 
-        {/* Photo */}
+        {/* Photos */}
         <div>
-          <label className={label}>Photo {!isEdit && <span className="text-red-500">*</span>}</label>
-          <div className="flex items-center gap-4">
-            <div className="w-24 h-24 rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center shrink-0">
-              {preview
-                ? <img src={preview} alt="Preview" className="w-full h-full object-cover" />
-                : <ImageIcon className="w-8 h-8 text-gray-300" />}
-            </div>
-            <div className="flex flex-col gap-2">
-              <button type="button" onClick={() => cameraRef.current?.click()}
-                className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium px-4 py-2 rounded-xl">
-                <Camera className="w-4 h-4" /> Take Photo
+          <label className={label}>Photos {!isEdit && <span className="text-red-500">*</span>} <span className="text-gray-400 font-normal">({photos.length}/{MAX_PHOTOS}, the first one is the main photo)</span></label>
+          <div className="grid grid-cols-4 gap-2">
+            {photos.map((p, i) => (
+              <div key={p.key} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-100">
+                <img src={p.preview} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+                <button type="button" onClick={() => removePhoto(p.key)} aria-label={`Remove photo ${i + 1}`}
+                  className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><X className="w-3.5 h-3.5" /></button>
+                {i === 0
+                  ? <span className="absolute bottom-0 inset-x-0 bg-amber-500 text-slate-900 text-[10px] font-bold text-center py-0.5">MAIN</span>
+                  : <button type="button" onClick={() => makeMain(p.key)} className="absolute bottom-0 inset-x-0 bg-black/60 hover:bg-black/80 text-white text-[10px] font-semibold text-center py-0.5">Make main</button>}
+              </div>
+            ))}
+            {Array.from({ length: Math.max(0, MAX_PHOTOS - photos.length) }).map((_, i) => (
+              <button key={`empty-${i}`} type="button" onClick={() => galleryRef.current?.click()} aria-label="Add a photo"
+                className="aspect-square rounded-xl border-2 border-dashed border-gray-300 hover:border-amber-400 hover:bg-amber-50 text-gray-300 hover:text-amber-500 flex items-center justify-center transition-colors">
+                {i === 0 ? <Plus className="w-6 h-6" /> : <ImageIcon className="w-6 h-6" />}
               </button>
-              <button type="button" onClick={() => galleryRef.current?.click()}
-                className="flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-xl">
-                <Upload className="w-4 h-4" /> Upload from Device
-              </button>
-            </div>
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={pick} className="hidden" />
-            <input ref={galleryRef} type="file" accept="image/*" onChange={pick} className="hidden" />
+            ))}
           </div>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <button type="button" disabled={full} onClick={() => cameraRef.current?.click()}
+              className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-xl">
+              <Camera className="w-4 h-4" /> Take Photo
+            </button>
+            <button type="button" disabled={full} onClick={() => galleryRef.current?.click()}
+              className="flex items-center gap-2 border border-gray-300 hover:bg-gray-50 disabled:opacity-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-xl">
+              <Upload className="w-4 h-4" /> Upload from Device
+            </button>
+          </div>
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={pick} className="hidden" />
+          <input ref={galleryRef} type="file" accept="image/*" multiple onChange={pick} className="hidden" />
         </div>
 
         <div><label htmlFor="prod-1" className={label}>Name <span className="text-red-500">*</span></label>
-          <input id="prod-1" name="name" value={form.name} onChange={set} placeholder="e.g. Green Peas" className={input} /></div>
+          <input id="prod-1" name="name" value={form.name} onChange={set} placeholder="e.g. Round Hole Punched Plate 2 mm SS304" className={input} /></div>
 
         <div className="grid grid-cols-2 gap-3">
           <div><label htmlFor="prod-2" className={label}>Category</label>
@@ -130,7 +184,7 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
               {form.category && !categories.some(c => c.id === form.category) && <option value={form.category}>{form.category} (removed category)</option>}
             </select></div>
           <div><label htmlFor="prod-3" className={label}>Unit <span className="text-red-500">*</span></label>
-            <input id="prod-3" name="unit" value={form.unit} onChange={set} placeholder="1 kg / 250g / 1 pc" className={input} /></div>
+            <input id="prod-3" name="unit" value={form.unit} onChange={set} placeholder="1 sheet / 1 kg / 1 pc" className={input} /></div>
           <div><label htmlFor="prod-4" className={label}>Price (₹) <span className="text-red-500">*</span></label>
             <input id="prod-4" name="price" type="number" min="0" step="0.5" value={form.price} onChange={set} className={input} /></div>
           <div><label htmlFor="prod-5" className={label}>Stock</label>
@@ -138,9 +192,26 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
         </div>
 
         <div><label htmlFor="prod-6" className={label}>Badge (optional)</label>
-          <input id="prod-6" name="badge" value={form.badge} onChange={set} placeholder="Fresh, Organic, Premium..." className={input} /></div>
+          <input id="prod-6" name="badge" value={form.badge} onChange={set} placeholder="Bestseller, Premium, Heavy Duty..." className={input} /></div>
         <div><label htmlFor="prod-7" className={label}>Description</label>
           <textarea id="prod-7" name="description" rows={3} value={form.description} onChange={set} className={input} /></div>
+
+        <div>
+          <label htmlFor="prod-8" className={label}>Video or photo link (optional)</label>
+          <input id="prod-8" name="media_url" type="url" inputMode="url" maxLength={MAX_MEDIA_URL} value={form.media_url} onChange={set}
+            placeholder="https://youtube.com/watch?v=..." className={input} />
+          <p className="text-xs text-gray-400 mt-1">
+            YouTube, Vimeo, a direct video file (.mp4) or an image link. It appears with the photos on the product page.
+            {linkKind && <span className="text-green-700 font-medium"> Detected: {kindText[linkKind]}.</span>}
+            {form.media_url.trim() && !linkKind && <span className="text-red-600 font-medium"> This is not a valid link.</span>}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-gray-200 p-3 space-y-3">
+          <p className="text-sm font-medium text-gray-700">Hindi version (optional) <span className="block text-xs font-normal text-gray-400">Shown when a customer switches the website to Hindi. Leave empty to show the English text.</span></p>
+          <input name="name_hi" value={form.name_hi} onChange={set} maxLength={200} aria-label="Hindi name" placeholder="हिंदी नाम" className={input} />
+          <textarea name="description_hi" rows={2} value={form.description_hi} onChange={set} maxLength={2000} aria-label="Hindi description" placeholder="हिंदी विवरण" className={input} />
+        </div>
 
         <button type="submit" disabled={saving}
           className="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
@@ -209,11 +280,9 @@ export default function AdminProducts() {
     try {
       const { error } = await supabase.from('products').delete().eq('id', product.id)
       if (error) throw error
-      // best-effort cleanup of the uploaded photo
-      const marker = `/${BUCKET}/`
-      if (product.image?.includes(marker)) {
-        await supabase.storage.from(BUCKET).remove([decodeURIComponent(product.image.split(marker)[1].split('?')[0])])
-      }
+      // best-effort cleanup of the uploaded photos
+      const paths = photosOf(product).map(u => storagePathOf(u, BUCKET)).filter(Boolean)
+      if (paths.length) await supabase.storage.from(BUCKET).remove(paths)
       toast.success(`${product.name} removed`)
       await fetchProducts()
       refreshShop()

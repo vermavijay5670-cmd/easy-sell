@@ -6,6 +6,7 @@ import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import toast from 'react-hot-toast'
 import { ShoppingBag, Loader2 } from 'lucide-react'
+import { useLang } from '../context/LanguageContext'
 
 const INITIAL_FORM = {
   fullName: '', email: '', phone: '', address: '',
@@ -45,6 +46,7 @@ function Field({ label, name, type, required, placeholder, as, value, onChange, 
 }
 
 export default function Checkout() {
+  const { t, localize } = useLang()
   const { cart, cartTotal, clearCart } = useCart()
   const { customer, customerLoading } = useCustomerAuth()
   const { refresh: refreshProducts } = useProducts()
@@ -92,7 +94,7 @@ export default function Checkout() {
   }, [customer])
 
   if (customerLoading) {
-    return <div className="flex items-center justify-center min-h-[50vh] text-gray-400">Loading...</div>
+    return <div className="flex items-center justify-center min-h-[50vh] text-gray-400">{t('Loading...')}</div>
   }
 
   // Must be logged in to check out
@@ -104,23 +106,23 @@ export default function Checkout() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <span className="text-6xl">🛒</span>
-        <h2 className="text-xl font-bold text-gray-700 mt-4 mb-2">Your cart is empty!</h2>
-        <Link to="/products" className="text-amber-600 hover:underline text-sm">Browse Products</Link>
+        <h2 className="text-xl font-bold text-gray-700 mt-4 mb-2">{t('Your cart is empty!')}</h2>
+        <Link to="/products" className="text-amber-600 hover:underline text-sm">{t('Browse Products')}</Link>
       </div>
     )
   }
 
   const validate = () => {
     const e = {}
-    if (!form.fullName.trim()) e.fullName = 'Full name is required'
+    if (!form.fullName.trim()) e.fullName = t('Full name is required')
     if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      e.email = 'Valid email is required'
+      e.email = t('Valid email is required')
     if (!form.phone.trim() || !/^\d{10}$/.test(form.phone))
-      e.phone = 'Valid 10-digit phone number is required'
-    if (!form.address.trim()) e.address = 'Delivery address is required'
-    if (!form.city.trim()) e.city = 'City is required'
+      e.phone = t('Valid 10-digit phone number is required')
+    if (!form.address.trim()) e.address = t('Delivery address is required')
+    if (!form.city.trim()) e.city = t('City is required')
     if (!form.pincode.trim() || !/^\d{6}$/.test(form.pincode))
-      e.pincode = 'Valid 6-digit pincode is required'
+      e.pincode = t('Valid 6-digit pincode is required')
     return e
   }
 
@@ -135,7 +137,7 @@ export default function Checkout() {
     const validationErrors = validate()
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
-      toast.error('Please fix the form errors')
+      toast.error(t('Please fix the form errors'))
       return
     }
 
@@ -166,7 +168,7 @@ export default function Checkout() {
       if (error && supabaseConfigured) {
         console.error('Order save failed:', error)
         // P0001 = a friendly message raised by the database (e.g. "Not enough stock for Tomatoes")
-        toast.error(error.code === 'P0001' ? error.message : 'Could not place your order. Please try again.')
+        toast.error(error.code === 'P0001' ? error.message : t('Could not place your order. Please try again.'))
         if (error.code === 'P0001') refreshProducts()
         return
       }
@@ -176,13 +178,13 @@ export default function Checkout() {
 
       clearCart()
       refreshProducts()
-      toast.success('Order placed successfully!')
+      toast.success(t('Order placed successfully!'))
       navigate('/order-confirmation', {
         state: { orderId, customerName: form.fullName, phone: form.phone, total: finalTotal, items: finalItems, loggedIn: true }
       })
     } catch (err) {
       console.error(err)
-      toast.error('Something went wrong. Please try again.')
+      toast.error(t('Something went wrong. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -198,39 +200,39 @@ export default function Checkout() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Checkout</h1>
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">{t('Checkout')}</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Form */}
         <form onSubmit={handleSubmit} className="lg:col-span-2 space-y-4">
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <h2 className="font-semibold text-gray-800 mb-4 text-lg">Delivery Details</h2>
+            <h2 className="font-semibold text-gray-800 mb-4 text-lg">{t('Delivery Details')}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Full Name" required placeholder="Ramesh Kumar" {...fieldProps('fullName')} />
-              <Field label="Email Address" type="email" required placeholder="ramesh@example.com" {...fieldProps('email')} />
-              <Field label="Phone Number" type="tel" required placeholder="9876543210" {...fieldProps('phone')} />
-              <Field label="City" required placeholder="Bengaluru" {...fieldProps('city')} />
-              <Field label="Pincode" required placeholder="560001" {...fieldProps('pincode')} />
-              <Field label="Landmark" placeholder="Near MG Road Metro (Optional)" {...fieldProps('landmark')} />
+              <Field label={t('Full Name')} required placeholder={t('Ramesh Kumar')} {...fieldProps('fullName')} />
+              <Field label={t('Email Address')} type="email" required placeholder={t('ramesh@example.com')} {...fieldProps('email')} />
+              <Field label={t('Phone Number')} type="tel" required placeholder="9876543210" {...fieldProps('phone')} />
+              <Field label={t('City')} required placeholder={t('Bengaluru')} {...fieldProps('city')} />
+              <Field label={t('Pincode')} required placeholder="560001" {...fieldProps('pincode')} />
+              <Field label={t('Landmark')} placeholder={t('Near MG Road Metro (Optional)')} {...fieldProps('landmark')} />
             </div>
             <div className="mt-4">
-              <Field label="Delivery Address" required placeholder="House No., Street, Area" as="textarea" {...fieldProps('address')} />
+              <Field label={t('Delivery Address')} required placeholder={t('House No., Street, Area')} as="textarea" {...fieldProps('address')} />
             </div>
             <div className="mt-4">
-              <Field label="Order Notes" placeholder="Any special instructions? (Optional)" as="textarea" {...fieldProps('notes')} />
+              <Field label={t('Order Notes')} placeholder={t('Any special instructions? (Optional)')} as="textarea" {...fieldProps('notes')} />
             </div>
           </div>
 
           {/* Payment */}
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <h2 className="font-semibold text-gray-800 mb-4 text-lg">Payment Method</h2>
+            <h2 className="font-semibold text-gray-800 mb-4 text-lg">{t('Payment Method')}</h2>
             <div className="flex items-center gap-3 border-2 border-amber-500 bg-amber-50 rounded-xl p-4">
               <div className="w-5 h-5 rounded-full border-2 border-amber-600 flex items-center justify-center">
                 <div className="w-2.5 h-2.5 rounded-full bg-amber-600" />
               </div>
               <div>
-                <p className="font-medium text-gray-800 text-sm">Cash on Delivery</p>
-                <p className="text-xs text-gray-500">Pay when your order arrives</p>
+                <p className="font-medium text-gray-800 text-sm">{t('Cash on Delivery')}</p>
+                <p className="text-xs text-gray-500">{t('Pay when your order arrives')}</p>
               </div>
               <span className="ml-auto text-2xl">💵</span>
             </div>
@@ -242,9 +244,9 @@ export default function Checkout() {
             className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-lg"
           >
             {loading ? (
-              <><Loader2 className="w-5 h-5 animate-spin" /> Placing Order...</>
+              <><Loader2 className="w-5 h-5 animate-spin" /> {t('Placing Order...')}</>
             ) : (
-              <><ShoppingBag className="w-5 h-5" /> Place Order · ₹{cartTotal.toFixed(2)}</>
+              <><ShoppingBag className="w-5 h-5" /> {t('Place Order · ₹{total}', { total: cartTotal.toFixed(2) })}</>
             )}
           </button>
         </form>
@@ -252,14 +254,14 @@ export default function Checkout() {
         {/* Order Summary */}
         <div className="lg:col-span-1">
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-24">
-            <h2 className="font-semibold text-gray-800 mb-4 text-lg">Order Summary</h2>
+            <h2 className="font-semibold text-gray-800 mb-4 text-lg">{t('Order Summary')}</h2>
             <div className="space-y-3 max-h-72 overflow-y-auto">
               {cart.map(item => (
                 <div key={item.id} className="flex gap-3 items-center">
-                  <img src={item.image} alt={item.name} className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                  <img src={item.image} alt={localize(item, 'name')} className="w-10 h-10 rounded-lg object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-700 line-clamp-1">{item.name}</p>
-                    <p className="text-xs text-gray-400">x{item.quantity}</p>
+                    <p className="text-sm font-medium text-gray-700 line-clamp-1">{localize(item, 'name')}</p>
+                    <p className="text-xs text-gray-400">{t('x{quantity}', { quantity: item.quantity })}</p>
                   </div>
                   <span className="text-sm font-semibold text-amber-700 shrink-0">₹{(item.price * item.quantity).toFixed(2)}</span>
                 </div>
@@ -267,15 +269,15 @@ export default function Checkout() {
             </div>
             <div className="border-t mt-4 pt-4 space-y-2">
               <div className="flex justify-between text-sm text-gray-500">
-                <span>Subtotal</span>
+                <span>{t('Subtotal')}</span>
                 <span>₹{cartTotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-500">
-                <span>Delivery</span>
-                <span className="text-amber-600 font-medium">FREE</span>
+                <span>{t('Delivery')}</span>
+                <span className="text-amber-600 font-medium">{t('FREE')}</span>
               </div>
               <div className="flex justify-between font-bold text-gray-800 text-base border-t pt-2">
-                <span>Total</span>
+                <span>{t('Total')}</span>
                 <span className="text-amber-700">₹{cartTotal.toFixed(2)}</span>
               </div>
             </div>

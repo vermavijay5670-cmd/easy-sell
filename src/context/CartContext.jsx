@@ -2,12 +2,16 @@ import { createContext, useContext, useState, useEffect, useRef } from 'react'
 import toast from 'react-hot-toast'
 import { useProducts } from './ProductsContext'
 import { useCustomerAuth } from './CustomerAuthContext'
+import { useLang } from './LanguageContext'
 
 const CartContext = createContext()
 
 export function CartProvider({ children }) {
   const { products, live } = useProducts()
   const { customer } = useCustomerAuth()
+  const { t } = useLang()
+  const tRef = useRef(t) // the toasts below live inside callbacks, so always read the current language
+  tRef.current = t
   const [cart, setCart] = useState(() => {
     try {
       const saved = localStorage.getItem('greenbasket-cart')
@@ -46,22 +50,22 @@ export function CartProvider({ children }) {
       if (!p || p.stock < 1) { removed.push(item.name); changed = true; continue }
       const quantity = Math.min(item.quantity, p.stock)
       if (quantity !== item.quantity) adjusted.push(p.name)
-      const updated = { ...item, name: p.name, price: p.price, unit: p.unit, image: p.image, stock: p.stock, quantity }
-      if (['name', 'price', 'unit', 'image', 'stock', 'quantity'].some(k => updated[k] !== item[k])) changed = true
+      const updated = { ...item, name: p.name, name_hi: p.name_hi, price: p.price, unit: p.unit, image: p.image, stock: p.stock, quantity }
+      if (['name', 'name_hi', 'price', 'unit', 'image', 'stock', 'quantity'].some(k => updated[k] !== item[k])) changed = true
       next.push(updated)
     }
 
     if (!changed) return
     setCart(next)
-    if (removed.length) toast.error(`No longer available, removed from cart: ${removed.join(', ')}`, { duration: 5000 })
-    if (adjusted.length) toast(`Quantity reduced to available stock: ${adjusted.join(', ')}`, { duration: 5000 })
+    if (removed.length) toast.error(tRef.current('No longer available, removed from cart: {list}', { list: removed.join(', ') }), { duration: 5000 })
+    if (adjusted.length) toast(tRef.current('Quantity reduced to available stock: {list}', { list: adjusted.join(', ') }), { duration: 5000 })
   }, [products, live])
 
   const addToCart = (product) => {
     const existing = cart.find(item => item.id === product.id)
     const limit = product.stock ?? Infinity
     if ((existing?.quantity ?? 0) + 1 > limit) {
-      toast.error(`Only ${limit} available`)
+      toast.error(tRef.current('Only {n} available', { n: limit }))
       return
     }
     setCart(prev => {
@@ -78,11 +82,11 @@ export function CartProvider({ children }) {
     const skipped = []
     let next = [...cartRef.current]
     for (const { product, quantity } of lines) {
-      if (!product || product.stock < 1) { skipped.push(product?.name || 'an item'); continue }
+      if (!product || product.stock < 1) { skipped.push(product?.name || tRef.current('an item')); continue }
       const idx = next.findIndex(i => i.id === product.id)
       const have = idx >= 0 ? next[idx].quantity : 0
       const qty = Math.min(have + quantity, product.stock)
-      if (qty < have + quantity) skipped.push(`${product.name} (only ${product.stock} available)`)
+      if (qty < have + quantity) skipped.push(tRef.current('{name} (only {n} available)', { name: product.name, n: product.stock }))
       next = idx >= 0
         ? next.map((i, n) => n === idx ? { ...i, quantity: qty } : i)
         : [...next, { ...product, quantity: qty }]
@@ -102,7 +106,7 @@ export function CartProvider({ children }) {
     }
     const item = cart.find(i => i.id === id)
     if (item?.stock != null && qty > item.stock) {
-      toast.error(`Only ${item.stock} available`)
+      toast.error(tRef.current('Only {n} available', { n: item.stock }))
       qty = item.stock
     }
     setCart(prev => prev.map(i => i.id === id ? { ...i, quantity: qty } : i))

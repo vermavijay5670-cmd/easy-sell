@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { CartProvider } from './context/CartContext'
+import { LanguageProvider } from './context/LanguageContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { SettingsProvider } from './context/SettingsContext'
 import { ProductsProvider } from './context/ProductsContext'
@@ -81,6 +82,7 @@ function AppLayout() {
 
 export default function App() {
   return (
+    <LanguageProvider>
     <AuthProvider>
       <CustomerAuthProvider>
       <SettingsProvider>
@@ -99,5 +101,6 @@ export default function App() {
       </SettingsProvider>
       </CustomerAuthProvider>
     </AuthProvider>
+    </LanguageProvider>
   )
 }

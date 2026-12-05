@@ -1,7 +1,9 @@
 import { useSettings } from '../context/SettingsContext'
+import { useLang } from '../context/LanguageContext'
 
 export default function CategoryFilter({ selected, onSelect }) {
   const { categories } = useSettings()
+  const { t } = useLang()
   return (
     <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
       {categories.map(cat => (
@@ -15,7 +17,7 @@ export default function CategoryFilter({ selected, onSelect }) {
             }`}
         >
           <span>{cat.icon}</span>
-          <span>{cat.name}</span>
+          <span>{t(cat.name)}</span>
         </button>
       ))}
     </div>

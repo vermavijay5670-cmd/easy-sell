@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Plus, Minus, Layers } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import toast from 'react-hot-toast'
+import { useLang } from '../context/LanguageContext'
 
 // SVG thumbnail showing punched-hole pattern
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
@@ -32,6 +33,7 @@ const badgeColors = {
 }
 
 export default function ProductCard({ product }) {
+  const { t, localize } = useLang()
   const { cart, addToCart, updateQuantity } = useCart()
   const cartItem = cart.find(item => item.id === product.id)
   const inCart = !!cartItem
@@ -39,7 +41,7 @@ export default function ProductCard({ product }) {
 
   const handleAddToCart = () => {
     addToCart(product)
-    toast.success(`${product.name} added to cart!`, { icon: '🛒' })
+    toast.success(t('{name} added to cart!', { name: localize(product, 'name') }), { icon: '🛒' })
   }
 
   return (
@@ -48,7 +50,7 @@ export default function ProductCard({ product }) {
       <Link to={`/products/${product.id}`} className="relative overflow-hidden bg-slate-800">
         <img
           src={product.image || NO_PHOTO}
-          alt={product.name}
+          alt={localize(product, 'name')}
           className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
           loading="lazy"
           onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = NO_PHOTO }}
@@ -58,12 +60,12 @@ export default function ProductCard({ product }) {
 
         {product.badge && (
           <span className={`absolute top-2 left-2 text-xs font-bold px-2 py-0.5 rounded-full border ${badgeColors[product.badge] || 'bg-amber-100 text-amber-700 border-amber-200'}`}>
-            {product.badge}
+            {t(product.badge)}
           </span>
         )}
         {outOfStock && (
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-            <span className="bg-white text-slate-700 text-sm font-bold px-3 py-1 rounded-full">Out of Stock</span>
+            <span className="bg-white text-slate-700 text-sm font-bold px-3 py-1 rounded-full">{t('Out of Stock')}</span>
           </div>
         )}
       </Link>
@@ -71,7 +73,7 @@ export default function ProductCard({ product }) {
       {/* Content */}
       <div className="p-3 flex flex-col flex-1">
         <Link to={`/products/${product.id}`} className="hover:text-amber-600 transition-colors">
-          <h3 className="font-semibold text-slate-800 text-sm leading-snug line-clamp-2">{product.name}</h3>
+          <h3 className="font-semibold text-slate-800 text-sm leading-snug line-clamp-2">{localize(product, 'name')}</h3>
         </Link>
         <div className="flex items-center gap-1 mt-1">
           <Layers className="w-3 h-3 text-slate-400 shrink-0" />
@@ -79,7 +81,7 @@ export default function ProductCard({ product }) {
         </div>
 
         {product.stock > 0 && product.stock < 10 && (
-          <p className="text-xs text-red-600 font-medium mt-1">Only {product.stock} left!</p>
+          <p className="text-xs text-red-600 font-medium mt-1">{t('Only {stock} left!', { stock: product.stock })}</p>
         )}
 
         <div className="flex items-center justify-between mt-auto pt-3">
@@ -87,12 +89,12 @@ export default function ProductCard({ product }) {
 
           {outOfStock ? (
             <button disabled className="text-xs bg-slate-100 text-slate-400 px-3 py-1.5 rounded-lg cursor-not-allowed">
-              Unavailable
+              {t('Unavailable')}
             </button>
           ) : inCart ? (
             <div className="flex items-center gap-1">
               <button
-                aria-label={`Decrease quantity of ${product.name}`}
+                aria-label={t('Decrease quantity of {name}', { name: localize(product, 'name') })}
                 onClick={() => updateQuantity(product.id, cartItem.quantity - 1)}
                 className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition-colors"
               >
@@ -100,7 +102,7 @@ export default function ProductCard({ product }) {
               </button>
               <span className="w-6 text-center text-sm font-bold text-slate-700">{cartItem.quantity}</span>
               <button
-                aria-label={`Increase quantity of ${product.name}`}
+                aria-label={t('Increase quantity of {name}', { name: localize(product, 'name') })}
                 onClick={() => updateQuantity(product.id, cartItem.quantity + 1)}
                 className="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 flex items-center justify-center text-slate-900 transition-colors"
               >
@@ -113,7 +115,7 @@ export default function ProductCard({ product }) {
               className="flex items-center gap-1 bg-slate-800 hover:bg-amber-500 hover:text-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
             >
               <Plus className="w-3 h-3" />
-              Add
+              {t('Add')}
             </button>
           )}
         </div>

@@ -4,12 +4,14 @@ import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import toast from 'react-hot-toast'
 import { Leaf, Loader2 } from 'lucide-react'
+import { useLang } from '../context/LanguageContext'
 
 const input = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400'
 
 // Opened from the link in the "reset password" email. Supabase signs the user in
 // with a temporary recovery session, which lets us set a new password.
 export default function ResetPassword() {
+  const { t } = useLang()
   const { customer, customerLoading, updatePassword } = useCustomerAuth()
   const { shopName } = useSettings()
   const navigate = useNavigate()
@@ -19,15 +21,15 @@ export default function ResetPassword() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (password.length < 6) return toast.error('Password must be at least 6 characters')
-    if (password !== confirm) return toast.error('Passwords do not match')
+    if (password.length < 6) return toast.error(t('Password must be at least 6 characters'))
+    if (password !== confirm) return toast.error(t('Passwords do not match'))
     setLoading(true)
     try {
       await updatePassword(password)
-      toast.success('Password updated!')
+      toast.success(t('Password updated!'))
       navigate('/my-orders', { replace: true })
     } catch (err) {
-      toast.error(err.message || 'Could not update password')
+      toast.error(err.message || t('Could not update password'))
     } finally {
       setLoading(false)
     }
@@ -40,31 +42,31 @@ export default function ResetPassword() {
           <Link to="/" className="inline-flex items-center gap-2 text-amber-700 font-bold text-xl mb-4">
             <Leaf className="w-6 h-6" /> {shopName}
           </Link>
-          <h1 className="text-2xl font-bold text-gray-800">Set a New Password</h1>
+          <h1 className="text-2xl font-bold text-gray-800">{t('Set a New Password')}</h1>
         </div>
 
         {customerLoading ? (
-          <p className="text-center text-gray-400 text-sm">Loading...</p>
+          <p className="text-center text-gray-400 text-sm">{t('Loading...')}</p>
         ) : !customer ? (
           <div className="text-center space-y-3">
-            <p className="text-sm text-gray-600">This reset link is invalid or has expired.</p>
+            <p className="text-sm text-gray-600">{t('This reset link is invalid or has expired.')}</p>
             <Link to="/login" className="inline-block text-amber-600 font-semibold hover:underline text-sm">
-              Request a new link
+              {t('Request a new link')}
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="reset-1" className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-              <input id="reset-1" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Min 6 characters" className={input} />
+              <label htmlFor="reset-1" className="block text-sm font-medium text-gray-700 mb-1">{t('New Password')}</label>
+              <input id="reset-1" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={t('Min 6 characters')} className={input} />
             </div>
             <div>
-              <label htmlFor="reset-2" className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+              <label htmlFor="reset-2" className="block text-sm font-medium text-gray-700 mb-1">{t('Confirm Password')}</label>
               <input id="reset-2" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} className={input} />
             </div>
             <button type="submit" disabled={loading}
               className="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
-              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Updating...</> : 'Update Password'}
+              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Updating...')}</> : t('Update Password')}
             </button>
           </form>
         )}

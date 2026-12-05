@@ -1,16 +1,25 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import { products as localProducts } from '../data/products'
+import { photosOf } from '../lib/media'
 
 const ProductsContext = createContext()
 
-const normalize = (p) => ({
+const normalize = (p) => {
+  const images = photosOf(p)
+  return {
   ...p,
+  images,
+  image: images[0] || p.image || null,
+  media_url: p.media_url || null,
+  name_hi: p.name_hi || '',
+  description_hi: p.description_hi || '',
   price: Number(p.price),
   stock: Number(p.stock ?? 0),
   description: p.description || '',
   badge: p.badge || null,
-})
+  }
+}
 
 // Storefront products come from Supabase (what the admin manages).
 // Falls back to the built-in list when Supabase isn't configured, errors, or the table is still empty.

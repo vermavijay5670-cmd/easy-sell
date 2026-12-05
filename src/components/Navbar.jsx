@@ -5,8 +5,11 @@ import { useCart } from '../context/CartContext'
 import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import SearchBar from './SearchBar'
+import LanguageToggle from './LanguageToggle'
+import { useLang } from '../context/LanguageContext'
 
 export default function Navbar({ onSearch }) {
+  const { t } = useLang()
   const { cartCount, setIsCartOpen } = useCart()
   const { customer } = useCustomerAuth()
   const { shopName } = useSettings()
@@ -28,7 +31,7 @@ export default function Navbar({ onSearch }) {
             <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center shadow-lg group-hover:bg-amber-400 transition-colors">
               <Cog className="w-5 h-5 text-slate-900 group-hover:rotate-45 transition-transform duration-300" />
             </div>
-            <span className="tracking-tight truncate max-w-[10rem] sm:max-w-none text-white">
+            <span className="tracking-tight truncate max-w-[7.5rem] min-[420px]:max-w-[10rem] sm:max-w-none text-white">
               {shopName}
             </span>
           </Link>
@@ -48,7 +51,7 @@ export default function Navbar({ onSearch }) {
                   }`
                 }
               >
-                {link.label}
+                {t(link.label)}
               </NavLink>
             ))}
           </div>
@@ -59,15 +62,16 @@ export default function Navbar({ onSearch }) {
           </div>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <LanguageToggle />
             {/* Cart Button */}
             <button
               onClick={() => setIsCartOpen(true)}
-              aria-label={`Open cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}
+              aria-label={t('Open cart, {n} items', { n: cartCount })}
               className="relative flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-3 py-2 rounded-lg transition-colors shadow-md"
             >
               <ShoppingCart className="w-5 h-5" />
-              <span className="hidden sm:inline text-sm">Cart</span>
+              <span className="hidden sm:inline text-sm">{t('Cart')}</span>
               {cartCount > 0 && (
                 <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow">
                   {cartCount > 99 ? '99+' : cartCount}
@@ -81,7 +85,7 @@ export default function Navbar({ onSearch }) {
               className="hidden sm:flex items-center gap-1 text-sm text-slate-300 hover:text-amber-400 transition-colors"
             >
               <PackageSearch className="w-4 h-4" />
-              Track
+              {t('Track')}
             </Link>
 
             {/* Login / My Orders */}
@@ -90,12 +94,12 @@ export default function Navbar({ onSearch }) {
               className="flex items-center gap-1 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white px-3 py-2 rounded-lg transition-colors text-sm font-medium"
             >
               <User className="w-4 h-4" />
-              <span className="hidden sm:inline">{customer ? 'My Orders' : 'Login'}</span>
+              <span className="hidden sm:inline">{customer ? t('My Orders') : t('Login')}</span>
             </Link>
 
             {/* Hamburger */}
             <button
-              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-label={mobileOpen ? t('Close menu') : t('Open menu')}
               aria-expanded={mobileOpen}
               className="md:hidden text-white p-1"
               onClick={() => setMobileOpen(prev => !prev)}
@@ -123,7 +127,7 @@ export default function Navbar({ onSearch }) {
                 }
                 onClick={() => setMobileOpen(false)}
               >
-                {link.label}
+                {t(link.label)}
               </NavLink>
             ))}
             <Link
@@ -131,7 +135,7 @@ export default function Navbar({ onSearch }) {
               className="block text-sm font-medium text-slate-300 hover:text-amber-400 px-2 py-1.5"
               onClick={() => setMobileOpen(false)}
             >
-              Track Order
+              {t('Track Order')}
             </Link>
           </div>
         )}

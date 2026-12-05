@@ -1,3 +1,4 @@
+import { useLang } from '../context/LanguageContext'
 export const STATUS_STEPS = ['pending', 'confirmed', 'dispatched', 'delivered']
 
 export const STATUS_INFO = {
@@ -8,14 +9,15 @@ export const STATUS_INFO = {
   cancelled:  { label: 'Cancelled',        icon: '❌', color: 'text-red-600',    bg: 'bg-red-50 border-red-200' },
 }
 
-const fmt = (d) =>
-  new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+const fmt = (d, locale = 'en-IN') =>
+  new Date(d).toLocaleString(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // history: [{ status, at }] — optional; shows the time each step happened
 export default function OrderTimeline({ status, history = [] }) {
+  const { t, lang } = useLang()
   const timeFor = (s) => {
     const h = [...history].reverse().find(x => x.status === s)
-    return h ? fmt(h.at) : null
+    return h ? fmt(h.at, lang === 'hi' ? 'hi-IN' : 'en-IN') : null
   }
 
   if (status === 'cancelled') {
@@ -23,7 +25,7 @@ export default function OrderTimeline({ status, history = [] }) {
       <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
         <span className="text-xl">❌</span>
         <div>
-          <p className="text-red-600 font-semibold text-sm">Order Cancelled</p>
+          <p className="text-red-600 font-semibold text-sm">{t('Order Cancelled')}</p>
           {timeFor('cancelled') && <p className="text-xs text-red-400">{timeFor('cancelled')}</p>}
         </div>
       </div>
@@ -43,7 +45,7 @@ export default function OrderTimeline({ status, history = [] }) {
                 {done ? '✓' : idx + 1}
               </div>
               <span className={`text-xs mt-1 font-medium text-center ${done ? 'text-green-700' : 'text-gray-400'}`}>
-                {STATUS_INFO[step].label}
+                {t(STATUS_INFO[step].label)}
               </span>
               {done && timeFor(step) && <span className="text-[10px] text-gray-400 text-center">{timeFor(step)}</span>}
             </div>

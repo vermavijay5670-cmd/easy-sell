@@ -76,3 +76,8 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-tabbar-shape, .admin-tabbar-bubble { transition: none; }
 }
+
+/* Hindi (Devanagari) text: use fonts that draw it well on every device */
+html[lang='hi'] body {
+  font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}

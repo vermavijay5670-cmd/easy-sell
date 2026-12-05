@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard'
 import CategoryFilter from '../components/CategoryFilter'
 import SearchBar from '../components/SearchBar'
 import { SlidersHorizontal, Package } from 'lucide-react'
+import { useLang } from '../context/LanguageContext'
 
 const SORT_OPTIONS = [
   { value: 'default',    label: 'Default' },
@@ -14,6 +15,7 @@ const SORT_OPTIONS = [
 ]
 
 export default function Products() {
+  const { t } = useLang()
   const { products } = useProducts()
   const [searchParams, setSearchParams] = useSearchParams()
   const initialCategory = searchParams.get('category') || 'all'
@@ -54,10 +56,10 @@ export default function Products() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <h1 className="text-2xl md:text-3xl font-bold text-white mb-1 flex items-center gap-3">
             <Package className="w-7 h-7 text-amber-400" />
-            Punched Plate Catalogue
+            {t('Punched Plate Catalogue')}
           </h1>
           <p className="text-slate-400 text-sm">
-            {filtered.length} product{filtered.length !== 1 ? 's' : ''} found
+            {t(filtered.length === 1 ? '{n} product found' : '{n} products found', { n: filtered.length })}
           </p>
         </div>
       </div>
@@ -76,7 +78,7 @@ export default function Products() {
               className="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white text-slate-700"
             >
               {SORT_OPTIONS.map(opt => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                <option key={opt.value} value={opt.value}>{t(opt.label)}</option>
               ))}
             </select>
           </div>
@@ -91,13 +93,13 @@ export default function Products() {
         {filtered.length === 0 ? (
           <div className="text-center py-24">
             <span className="text-6xl">🔍</span>
-            <p className="text-xl font-semibold text-slate-700 mt-4">No plates found</p>
-            <p className="text-slate-400 mt-2">Try a different search term or category</p>
+            <p className="text-xl font-semibold text-slate-700 mt-4">{t('No plates found')}</p>
+            <p className="text-slate-400 mt-2">{t('Try a different search term or category')}</p>
             <button
               onClick={() => { setSearch(''); setCategory('all'); setSearchParams({}) }}
               className="mt-4 text-sm text-amber-600 hover:text-amber-700 font-semibold hover:underline"
             >
-              Clear filters
+              {t('Clear filters')}
             </button>
           </div>
         ) : (

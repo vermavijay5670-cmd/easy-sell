@@ -4,6 +4,7 @@ import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import toast from 'react-hot-toast'
 import { Leaf, Loader2, Eye, EyeOff } from 'lucide-react'
+import { useLang } from '../context/LanguageContext'
 
 // Field component defined OUTSIDE to avoid focus-loss bug
 function Field({ label, name, type, placeholder, value, onChange, error, rightElement }) {
@@ -27,6 +28,7 @@ function Field({ label, name, type, placeholder, value, onChange, error, rightEl
 }
 
 export default function CustomerLogin() {
+  const { t } = useLang()
   const { signIn, signUp, resetPassword, customer } = useCustomerAuth()
   const { shopName } = useSettings()
   const navigate = useNavigate()
@@ -49,17 +51,17 @@ export default function CustomerLogin() {
 
   const validateLogin = () => {
     const e = {}
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Valid email required'
-    if (!form.password || form.password.length < 6) e.password = 'Password must be at least 6 characters'
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = t('Valid email required')
+    if (!form.password || form.password.length < 6) e.password = t('Password must be at least 6 characters')
     return e
   }
 
   const validateSignup = () => {
     const e = {}
-    if (!form.fullName.trim()) e.fullName = 'Full name is required'
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Valid email required'
-    if (!form.password || form.password.length < 6) e.password = 'Password must be at least 6 characters'
-    if (form.password !== form.confirmPassword) e.confirmPassword = 'Passwords do not match'
+    if (!form.fullName.trim()) e.fullName = t('Full name is required')
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = t('Valid email required')
+    if (!form.password || form.password.length < 6) e.password = t('Password must be at least 6 characters')
+    if (form.password !== form.confirmPassword) e.confirmPassword = t('Passwords do not match')
     return e
   }
 
@@ -70,10 +72,10 @@ export default function CustomerLogin() {
     setLoading(true)
     try {
       await signIn(form.email, form.password)
-      toast.success('Welcome back! 🌿')
+      toast.success(t('Welcome back! 🌿'))
       navigate(redirectTo, { replace: true })
     } catch (err) {
-      toast.error(err.message || 'Login failed')
+      toast.error(err.message || t('Login failed'))
     } finally {
       setLoading(false)
     }
@@ -87,14 +89,14 @@ export default function CustomerLogin() {
     try {
       const data = await signUp(form.email, form.password, form.fullName)
       if (data?.session) {
-        toast.success('Account created! 🌿')
+        toast.success(t('Account created! 🌿'))
         navigate(redirectTo, { replace: true })
       } else {
-        toast.success('Account created! Check your email to confirm, then log in.')
+        toast.success(t('Account created! Check your email to confirm, then log in.'))
         setTab('login')
       }
     } catch (err) {
-      toast.error(err.message || 'Signup failed')
+      toast.error(err.message || t('Signup failed'))
     } finally {
       setLoading(false)
     }
@@ -103,23 +105,23 @@ export default function CustomerLogin() {
   const handleForgot = async (e) => {
     e.preventDefault()
     if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      setErrors({ email: 'Valid email required' })
+      setErrors({ email: t('Valid email required') })
       return
     }
     setLoading(true)
     try {
       await resetPassword(form.email.trim())
-      toast.success('If that email has an account, a reset link is on its way.')
+      toast.success(t('If that email has an account, a reset link is on its way.'))
       setTab('login')
     } catch (err) {
-      toast.error(err.message || 'Could not send reset email')
+      toast.error(err.message || t('Could not send reset email'))
     } finally {
       setLoading(false)
     }
   }
 
   const eyeBtn = (
-    <button type="button" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="text-gray-400 hover:text-gray-600">
+    <button type="button" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? t('Hide password') : t('Show password')} className="text-gray-400 hover:text-gray-600">
       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
     </button>
   )
@@ -134,24 +136,24 @@ export default function CustomerLogin() {
             {shopName}
           </Link>
           <h1 className="text-2xl font-bold text-gray-800">
-            {tab === 'login' ? 'Welcome Back!' : tab === 'forgot' ? 'Reset Password' : 'Create Account'}
+            {tab === 'login' ? t('Welcome Back!') : tab === 'forgot' ? t('Reset Password') : t('Create Account')}
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             {location.state?.from === '/checkout'
-              ? 'Please log in or sign up to place your order'
-              : tab === 'login' ? 'Login to track your orders' : tab === 'forgot' ? "We'll email you a link to set a new password" : `Join ${shopName} today`}
+              ? t('Please log in or sign up to place your order')
+              : tab === 'login' ? t('Login to track your orders') : tab === 'forgot' ? t('We\'ll email you a link to set a new password') : t('Join {shop} today', { shop: shopName })}
           </p>
         </div>
 
         {/* Tabs */}
         {tab !== 'forgot' && <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
-          {['login', 'signup'].map(t => (
+          {['login', 'signup'].map(k => (
             <button
-              key={t}
-              onClick={() => { setTab(t); setErrors({}) }}
-              className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${tab === t ? 'bg-white text-amber-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              key={k}
+              onClick={() => { setTab(k); setErrors({}) }}
+              className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${tab === k ? 'bg-white text-amber-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
             >
-              {t === 'login' ? 'Login' : 'Sign Up'}
+              {k === 'login' ? t('Login') : t('Sign Up')}
             </button>
           ))}
         </div>}
@@ -159,12 +161,12 @@ export default function CustomerLogin() {
         {/* Forgot Password Form */}
         {tab === 'forgot' && (
           <form onSubmit={handleForgot} className="space-y-4">
-            <Field label="Email Address" name="email" type="email" placeholder="you@example.com" value={form.email} onChange={handleChange} error={errors.email} />
+            <Field label={t('Email Address')} name="email" type="email" placeholder={t('you@example.com')} value={form.email} onChange={handleChange} error={errors.email} />
             <button type="submit" disabled={loading} className="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
-              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</> : 'Send Reset Link'}
+              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Sending...')}</> : t('Send Reset Link')}
             </button>
             <button type="button" onClick={() => { setTab('login'); setErrors({}) }} className="w-full text-sm text-gray-500 hover:text-gray-700">
-              ← Back to login
+              {t('← Back to login')}
             </button>
           </form>
         )}
@@ -172,13 +174,13 @@ export default function CustomerLogin() {
         {/* Login Form */}
         {tab === 'login' && (
           <form onSubmit={handleLogin} className="space-y-4">
-            <Field label="Email Address" name="email" type="email" placeholder="you@example.com" value={form.email} onChange={handleChange} error={errors.email} />
-            <Field label="Password" name="password" type={showPassword ? 'text' : 'password'} placeholder="••••••••" value={form.password} onChange={handleChange} error={errors.password} rightElement={eyeBtn} />
+            <Field label={t('Email Address')} name="email" type="email" placeholder={t('you@example.com')} value={form.email} onChange={handleChange} error={errors.email} />
+            <Field label={t('Password')} name="password" type={showPassword ? 'text' : 'password'} placeholder="••••••••" value={form.password} onChange={handleChange} error={errors.password} rightElement={eyeBtn} />
             <button type="submit" disabled={loading} className="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
-              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Logging in...</> : 'Login'}
+              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Logging in...')}</> : t('Login')}
             </button>
             <button type="button" onClick={() => { setTab('forgot'); setErrors({}) }} className="w-full text-sm text-amber-600 hover:underline">
-              Forgot password?
+              {t('Forgot password?')}
             </button>
           </form>
         )}
@@ -186,18 +188,18 @@ export default function CustomerLogin() {
         {/* Signup Form */}
         {tab === 'signup' && (
           <form onSubmit={handleSignup} className="space-y-4">
-            <Field label="Full Name" name="fullName" placeholder="Ramesh Kumar" value={form.fullName} onChange={handleChange} error={errors.fullName} />
-            <Field label="Email Address" name="email" type="email" placeholder="you@example.com" value={form.email} onChange={handleChange} error={errors.email} />
-            <Field label="Password" name="password" type={showPassword ? 'text' : 'password'} placeholder="Min 6 characters" value={form.password} onChange={handleChange} error={errors.password} rightElement={eyeBtn} />
-            <Field label="Confirm Password" name="confirmPassword" type={showPassword ? 'text' : 'password'} placeholder="Repeat password" value={form.confirmPassword} onChange={handleChange} error={errors.confirmPassword} />
+            <Field label={t('Full Name')} name="fullName" placeholder={t('Ramesh Kumar')} value={form.fullName} onChange={handleChange} error={errors.fullName} />
+            <Field label={t('Email Address')} name="email" type="email" placeholder={t('you@example.com')} value={form.email} onChange={handleChange} error={errors.email} />
+            <Field label={t('Password')} name="password" type={showPassword ? 'text' : 'password'} placeholder={t('Min 6 characters')} value={form.password} onChange={handleChange} error={errors.password} rightElement={eyeBtn} />
+            <Field label={t('Confirm Password')} name="confirmPassword" type={showPassword ? 'text' : 'password'} placeholder={t('Repeat password')} value={form.confirmPassword} onChange={handleChange} error={errors.confirmPassword} />
             <button type="submit" disabled={loading} className="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
-              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Creating account...</> : 'Create Account'}
+              {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Creating account...')}</> : t('Create Account')}
             </button>
           </form>
         )}
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          <Link to="/" className="text-amber-600 hover:underline">← Back to Shop</Link>
+          <Link to="/" className="text-amber-600 hover:underline">{t('← Back to Shop')}</Link>
         </p>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useSettings } from '../context/SettingsContext'
 import { Cog, Phone, Mail, MapPin } from 'lucide-react'
+import { useLang } from '../context/LanguageContext'
 
 const InstagramIcon = () => (
   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" /></svg>
@@ -21,6 +22,7 @@ const socialUrl = (value, base) => {
 const YEAR = new Date().getFullYear()
 
 export default function Footer() {
+  const { t } = useLang()
   const { shopName, settings } = useSettings()
 
   return (
@@ -40,7 +42,7 @@ export default function Footer() {
               <span className="text-white font-bold text-xl">{shopName}</span>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed mb-5 max-w-sm">
-              {settings.tagline}
+              {t(settings.tagline)}
             </p>
             {(() => {
               const links = [
@@ -63,19 +65,19 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-white font-semibold mb-5 text-sm uppercase tracking-wide">Quick Links</h3>
+            <h3 className="text-white font-semibold mb-5 text-sm uppercase tracking-wide">{t('Quick Links')}</h3>
             <ul className="space-y-3 text-sm">
-              <li><Link to="/" className="hover:text-amber-400 transition-colors">Home</Link></li>
-              <li><Link to="/products" className="hover:text-amber-400 transition-colors">Products</Link></li>
-              <li><Link to="/cart" className="hover:text-amber-400 transition-colors">Cart</Link></li>
-              <li><Link to="/track" className="hover:text-amber-400 transition-colors">Track Order</Link></li>
-              <li><Link to="/admin" className="hover:text-amber-400 transition-colors">Admin</Link></li>
+              <li><Link to="/" className="hover:text-amber-400 transition-colors">{t('Home')}</Link></li>
+              <li><Link to="/products" className="hover:text-amber-400 transition-colors">{t('Products')}</Link></li>
+              <li><Link to="/cart" className="hover:text-amber-400 transition-colors">{t('Cart')}</Link></li>
+              <li><Link to="/track" className="hover:text-amber-400 transition-colors">{t('Track Order')}</Link></li>
+              <li><Link to="/admin" className="hover:text-amber-400 transition-colors">{t('Admin')}</Link></li>
             </ul>
           </div>
 
           {/* Contact */}
           <div>
-            <h3 className="text-white font-semibold mb-5 text-sm uppercase tracking-wide">Contact Us</h3>
+            <h3 className="text-white font-semibold mb-5 text-sm uppercase tracking-wide">{t('Contact Us')}</h3>
             <ul className="space-y-3 text-sm">
               {settings.phone && (
                 <li className="flex items-center gap-2.5">
@@ -101,8 +103,8 @@ export default function Footer() {
 
         {/* Bottom bar */}
         <div className="border-t border-slate-800 mt-12 pt-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
-          <span>© {YEAR} {shopName}. All rights reserved.</span>
-          <span>Precision Punched Plates — Industrial Supply</span>
+          <span>{t('© {YEAR} {shopName}. All rights reserved.', { YEAR, shopName })}</span>
+          <span>{t('Precision Punched Plates — Industrial Supply')}</span>
         </div>
       </div>
     </footer>
