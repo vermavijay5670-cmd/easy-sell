@@ -73,8 +73,7 @@ export default function InstallPrompt() {
     <div
       role="dialog"
       aria-label={t('Install the app')}
-      className="fixed inset-x-3 z-40 mx-auto max-w-md rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 p-4 flex items-start gap-3"
-      style={{ bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+      className="fixed inset-x-3 z-40 mx-auto bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] max-w-md rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 p-4 flex items-start gap-3"
     >
       <img src="/icons/icon-192.png" alt="" className="w-11 h-11 rounded-xl shrink-0" />
       <div className="flex-1 min-w-0">

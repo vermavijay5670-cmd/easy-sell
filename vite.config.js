@@ -43,7 +43,7 @@ export default defineConfig({
         short_name: 'MetalPunch',
         description: 'Precision punched metal plates: order online, track your order.',
         lang: 'en-IN',
-        start_url: '/',
+        start_url: '/products',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
@@ -56,8 +56,9 @@ export default defineConfig({
         ],
         shortcuts: [
           { name: 'Products', url: '/products', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Search', url: '/search', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Track order', url: '/track', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-          { name: 'My orders', url: '/my-orders', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'My account', url: '/account', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
         ],
       },
       workbox: {

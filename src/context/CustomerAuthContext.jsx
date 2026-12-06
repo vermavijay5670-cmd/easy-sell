@@ -54,13 +54,21 @@ export function CustomerAuthProvider({ children }) {
     if (error) throw error
   }
 
+  // saves the customer's details (name, phone, address ...) in their own login profile
+  const updateProfile = async (details) => {
+    const { data, error } = await supabase.auth.updateUser({ data: details })
+    if (error) throw error
+    if (data?.user) setCustomer(data.user)
+    return data?.user
+  }
+
   const signOut = async () => {
     await supabase.auth.signOut()
     setCustomer(null)
   }
 
   return (
-    <CustomerAuthContext.Provider value={{ customer, customerLoading, signUp, resendVerification, signIn, signOut, resetPassword, updatePassword }}>
+    <CustomerAuthContext.Provider value={{ customer, customerLoading, signUp, resendVerification, signIn, signOut, updateProfile, resetPassword, updatePassword }}>
       {children}
     </CustomerAuthContext.Provider>
   )

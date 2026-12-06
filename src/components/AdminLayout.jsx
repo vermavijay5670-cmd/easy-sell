@@ -147,7 +147,7 @@ export default function AdminLayout() {
       {/* ───────── Phone / tablet: bottom tab bar with a raised active button ───────── */}
       <nav aria-label="Admin menu" className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none">
         <div className="relative pointer-events-auto" style={{ '--notch-x': `${slot}%` }}>
-          <div className="admin-tabbar-shape bg-slate-950 rounded-t-[28px] shadow-[0_-10px_30px_rgba(15,23,42,0.25)]" style={{ height: 'calc(68px + env(safe-area-inset-bottom))' }} />
+          <div className="tabbar-shape bg-slate-950 rounded-t-[28px] shadow-[0_-10px_30px_rgba(15,23,42,0.25)]" style={{ height: 'calc(68px + env(safe-area-inset-bottom))' }} />
           <div className="absolute inset-x-0 top-0 h-[68px] grid" style={{ gridTemplateColumns: `repeat(${ADMIN_NAV.length}, 1fr)` }}>
             {ADMIN_NAV.map(({ to, short, icon: Icon }, i) => (
               <NavLink key={to} to={to} aria-label={short} className="relative flex flex-col items-center">
@@ -158,7 +158,7 @@ export default function AdminLayout() {
           </div>
           <div
             aria-hidden="true"
-            className="admin-tabbar-bubble absolute -top-6 w-14 h-14 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/40"
+            className="tabbar-bubble absolute -top-6 w-14 h-14 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/40"
             style={{ left: `${slot}%` }}
           >
             <ActiveIcon className="w-6 h-6" />

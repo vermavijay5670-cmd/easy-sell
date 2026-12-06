@@ -37,7 +37,7 @@ export default function CustomerLogin() {
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo = location.state?.from || '/my-orders'
-  const [tab, setTab] = useState('login') // 'login' | 'signup'
+  const [tab, setTab] = useState(location.state?.tab === 'signup' ? 'signup' : 'login') // 'login' | 'signup' | 'forgot' | 'verify'
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '' })

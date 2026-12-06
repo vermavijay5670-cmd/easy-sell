@@ -9,6 +9,7 @@ export default async function handler(req, res) {
   const urls = [
     { loc: `${site}/`, priority: '1.0' },
     { loc: `${site}/products`, priority: '0.9' },
+    { loc: `${site}/categories`, priority: '0.7' },
     ...[...new Set(products.map(p => p.category).filter(Boolean))].map(c => ({ loc: `${site}/products?category=${encodeURIComponent(c)}`, priority: '0.7' })),
     ...products.map(p => ({ loc: `${site}/products/${p.id}`, lastmod: p.updated_at ? String(p.updated_at).slice(0, 10) : '', priority: '0.8' })),
   ]

@@ -64,20 +64,27 @@
   inherits: true;
   initial-value: 12.5%;
 }
-.admin-tabbar-shape {
+.tabbar-shape {
   transition: --notch-x 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   -webkit-mask: radial-gradient(circle 36px at var(--notch-x) 0, transparent 35px, #000 36px);
   mask: radial-gradient(circle 36px at var(--notch-x) 0, transparent 35px, #000 36px);
 }
-.admin-tabbar-bubble {
+.tabbar-bubble {
   transform: translateX(-50%);
   transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-tabbar-shape, .admin-tabbar-bubble { transition: none; }
+  .tabbar-shape, .tabbar-bubble { transition: none; }
 }
 
 /* Hindi (Devanagari) text: use fonts that draw it well on every device */
 html[lang='hi'] body {
   font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* the search page has its own clear button, so hide the browser's built-in one */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }

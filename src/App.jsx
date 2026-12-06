@@ -10,6 +10,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import CartSidebar from './components/CartSidebar'
 import InstallPrompt from './components/InstallPrompt'
+import CustomerTabBar, { showsTabBar } from './components/CustomerTabBar'
 import AdminLayout from './components/AdminLayout'
 import OfflineBanner from './components/OfflineBanner'
 import Home from './pages/Home'
@@ -23,6 +24,9 @@ import CustomerOrders from './pages/CustomerOrders'
 import TrackOrder from './pages/TrackOrder'
 import ResetPassword from './pages/ResetPassword'
 import NotFound from './pages/NotFound'
+const Categories = lazy(() => import('./pages/Categories'))
+const Search = lazy(() => import('./pages/Search'))
+const Account = lazy(() => import('./pages/Account'))
 const AdminLogin = lazy(() => import('./pages/Admin/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'))
 const AdminProducts = lazy(() => import('./pages/Admin/AdminProducts'))
@@ -36,11 +40,16 @@ function ProtectedRoute({ children }) {
   return admin ? children : <Navigate to="/admin" replace />
 }
 
+// True when the shop was opened from the home-screen icon (the installed app) instead of a browser tab
+const isInstalledApp = () =>
+  typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true)
+
 function AppLayout() {
   const location = useLocation()
   const isAdmin = location.pathname.startsWith('/admin')
   const isStandalone = isAdmin || ['/login', '/my-orders', '/reset-password'].includes(location.pathname)
   const [globalSearch, setGlobalSearch] = useState('')
+  const tabBar = showsTabBar(location.pathname)
 
   // start each page at the top when navigating
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
@@ -53,9 +62,13 @@ function AppLayout() {
       <main className="min-h-screen bg-slate-50">
         <Suspense fallback={<div className="flex items-center justify-center min-h-[50vh] text-gray-400">Loading...</div>}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          {/* the installed app opens straight on the products; the website keeps its landing page */}
+          <Route path="/" element={isInstalledApp() ? <Navigate to="/products" replace /> : <Home />} />
           <Route path="/products" element={<Products globalSearch={globalSearch} />} />
           <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order-confirmation" element={<OrderConfirmation />} />
@@ -75,6 +88,8 @@ function AppLayout() {
         </Suspense>
       </main>
       {!isStandalone && <Footer />}
+      {tabBar && <div className="h-24 lg:hidden bg-slate-50" aria-hidden="true" />}
+      <CustomerTabBar />
       <InstallPrompt />
     </>
   )

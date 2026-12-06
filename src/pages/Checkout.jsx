@@ -92,6 +92,12 @@ export default function Checkout() {
       ...prev,
       fullName: prev.fullName || customer.user_metadata?.full_name || '',
       email: prev.email || customer.email || '',
+      // details saved on the Account screen
+      phone: prev.phone || customer.user_metadata?.phone || '',
+      address: prev.address || customer.user_metadata?.address || '',
+      city: prev.city || [customer.user_metadata?.city, customer.user_metadata?.state].filter(Boolean).join(', '),
+      pincode: prev.pincode || customer.user_metadata?.pincode || '',
+      landmark: prev.landmark || customer.user_metadata?.landmark || '',
     }))
   }, [customer])
 

@@ -6,6 +6,7 @@ export default function handler(req, res) {
   const lines = [
     'User-agent: *',
     'Allow: /',
+    'Disallow: /account',
     'Disallow: /admin',
     'Disallow: /cart',
     'Disallow: /checkout',
