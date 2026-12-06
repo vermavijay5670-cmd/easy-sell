@@ -9,6 +9,7 @@ export default function handler(req, res) {
     'Disallow: /account',
     'Disallow: /admin',
     'Disallow: /cart',
+    'Disallow: /favourites',
     'Disallow: /checkout',
     'Disallow: /login',
     'Disallow: /my-orders',

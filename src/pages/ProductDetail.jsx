@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext'
 import { Plus, Minus, ShoppingCart, ArrowLeft, Ruler, Shield, Layers, CheckCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import ProductGallery from '../components/ProductGallery'
+import FavouriteButton from '../components/FavouriteButton'
 import { useLang } from '../context/LanguageContext'
 import { useSettings } from '../context/SettingsContext'
 import { useSeo } from '../lib/useSeo'
@@ -81,7 +82,10 @@ export default function ProductDetail() {
               </span>
             )}
 
-            <h1 className="text-xl md:text-2xl font-bold text-slate-800 mb-1 leading-snug">{localize(product, 'name')}</h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-xl md:text-2xl font-bold text-slate-800 mb-1 leading-snug">{localize(product, 'name')}</h1>
+              <FavouriteButton productId={product.id} className="shrink-0 !bg-slate-50" />
+            </div>
             <p className="text-sm text-slate-400 mb-4 font-medium">{product.unit}</p>
 
             <p className="text-slate-600 text-sm leading-relaxed mb-5">{localize(product, 'description')}</p>

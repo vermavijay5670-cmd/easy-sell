@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { CartProvider } from './context/CartContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { FavouritesProvider } from './context/FavouritesContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { SettingsProvider } from './context/SettingsContext'
 import { ProductsProvider } from './context/ProductsContext'
@@ -25,7 +26,7 @@ import TrackOrder from './pages/TrackOrder'
 import ResetPassword from './pages/ResetPassword'
 import NotFound from './pages/NotFound'
 const Categories = lazy(() => import('./pages/Categories'))
-const Search = lazy(() => import('./pages/Search'))
+const Favourites = lazy(() => import('./pages/Favourites'))
 const Account = lazy(() => import('./pages/Account'))
 const AdminLogin = lazy(() => import('./pages/Admin/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'))
@@ -67,7 +68,7 @@ function AppLayout() {
           <Route path="/products" element={<Products globalSearch={globalSearch} />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/categories" element={<Categories />} />
-          <Route path="/search" element={<Search />} />
+          <Route path="/favourites" element={<Favourites />} />
           <Route path="/account" element={<Account />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
@@ -98,6 +99,7 @@ function AppLayout() {
 export default function App() {
   return (
     <LanguageProvider>
+    <FavouritesProvider>
     <AuthProvider>
       <CustomerAuthProvider>
       <SettingsProvider>
@@ -116,6 +118,7 @@ export default function App() {
       </SettingsProvider>
       </CustomerAuthProvider>
     </AuthProvider>
+    </FavouritesProvider>
     </LanguageProvider>
   )
 }

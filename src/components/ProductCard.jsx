@@ -3,6 +3,7 @@ import { Plus, Minus, Layers } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import toast from 'react-hot-toast'
 import { useLang } from '../context/LanguageContext'
+import FavouriteButton from './FavouriteButton'
 
 // SVG thumbnail showing punched-hole pattern
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
@@ -45,7 +46,8 @@ export default function ProductCard({ product }) {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-1 overflow-hidden flex flex-col group border border-slate-100 hover:border-amber-300">
+    <div className="relative bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-1 overflow-hidden flex flex-col group border border-slate-100 hover:border-amber-300">
+      <FavouriteButton productId={product.id} className="absolute top-2 right-2 z-10" />
       {/* Image / Pattern preview */}
       <Link to={`/products/${product.id}`} className="relative overflow-hidden bg-slate-800">
         <img
@@ -59,7 +61,7 @@ export default function ProductCard({ product }) {
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
         {product.badge && (
-          <span className={`absolute top-2 left-2 text-xs font-bold px-2 py-0.5 rounded-full border ${badgeColors[product.badge] || 'bg-amber-100 text-amber-700 border-amber-200'}`}>
+          <span className={`absolute top-2 left-2 max-w-[calc(100%-3.5rem)] truncate text-xs font-bold px-2 py-0.5 rounded-full border ${badgeColors[product.badge] || 'bg-amber-100 text-amber-700 border-amber-200'}`}>
             {t(product.badge)}
           </span>
         )}
@@ -84,7 +86,7 @@ export default function ProductCard({ product }) {
           <p className="text-xs text-red-600 font-medium mt-1">{t('Only {stock} left!', { stock: product.stock })}</p>
         )}
 
-        <div className="flex items-center justify-between mt-auto pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mt-auto pt-3">
           <span className="text-amber-600 font-bold text-base">₹{product.price.toLocaleString()}</span>
 
           {outOfStock ? (

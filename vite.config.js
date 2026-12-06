@@ -56,7 +56,7 @@ export default defineConfig({
         ],
         shortcuts: [
           { name: 'Products', url: '/products', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-          { name: 'Search', url: '/search', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Favourites', url: '/favourites', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Track order', url: '/track', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'My account', url: '/account', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
         ],

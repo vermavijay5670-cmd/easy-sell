@@ -68,7 +68,7 @@ export default function Navbar({ onSearch }) {
             <button
               onClick={() => setIsCartOpen(true)}
               aria-label={t('Open cart, {n} items', { n: cartCount })}
-              className="relative flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-3 py-2 rounded-lg transition-colors shadow-md"
+              className="relative hidden lg:flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-3 py-2 rounded-lg transition-colors shadow-md"
             >
               <ShoppingCart className="w-5 h-5" />
               <span className="hidden sm:inline text-sm">{t('Cart')}</span>
