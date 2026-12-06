@@ -74,7 +74,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS description_hi TEXT;
 -- ─────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS shop_settings (
   id              INTEGER       PRIMARY KEY DEFAULT 1,
-  shop_name       TEXT          NOT NULL DEFAULT 'MetalPunch Pro',
+  shop_name       TEXT          NOT NULL DEFAULT 'Easy-Sell',
   tagline         TEXT,
   hero_badge      TEXT,
   hero_title      TEXT,
@@ -136,7 +136,7 @@ INSERT INTO shop_settings (
   id, shop_name, tagline, hero_badge, hero_title, hero_subtitle, categories
 ) VALUES (
   1,
-  'MetalPunch Pro',
+  'Easy-Sell',
   'Premium perforated metal plates & sheets in various hole sizes, patterns and materials. Industrial supply for filtration, construction, architecture and manufacturing.',
   '🏭 Industrial-Grade Punched Plates',
   'Precision Punched Metal Plates

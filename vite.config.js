@@ -37,17 +37,17 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate', // a new deploy replaces the old app automatically
       injectRegister: false, // registered in src/main.jsx
-      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'MetalPunch Pro',
-        short_name: 'MetalPunch',
-        description: 'Precision punched metal plates: order online, track your order.',
+        name: 'Easy-Sell',
+        short_name: 'Easy-Sell',
+        description: 'Buy easy, sell easy. Browse products, order online and track your order.',
         lang: 'en-IN',
         start_url: '/products',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0f172a',
+        background_color: '#ffffff',
         theme_color: '#0f172a',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

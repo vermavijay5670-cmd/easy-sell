@@ -61,7 +61,7 @@ export const DEFAULT_SETTINGS = {
   hero_title: 'Precision Punched Metal Plates\nfor Every Application',
   hero_subtitle: 'High-quality perforated metal plates in stainless steel, mild steel & aluminium. Available in round, square and rectangular hole patterns. Bulk orders welcome.',
   categories: DEFAULT_CATEGORIES,
-  shop_name: 'MetalPunch Pro',
+  shop_name: 'Easy-Sell',
   phone: '',
   email: '',
   address: '',

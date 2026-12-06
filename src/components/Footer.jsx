@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useSettings } from '../context/SettingsContext'
 import { Cog, Phone, Mail, MapPin } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
@@ -17,7 +16,7 @@ export default function Footer() {
       <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
 
           {/* Brand */}
           <div className="md:col-span-2">
@@ -47,18 +46,6 @@ export default function Footer() {
                 </div>
               )
             })()}
-          </div>
-
-          {/* Quick Links */}
-          <div>
-            <h3 className="text-white font-semibold mb-5 text-sm uppercase tracking-wide">{t('Quick Links')}</h3>
-            <ul className="space-y-3 text-sm">
-              <li><Link to="/" className="hover:text-amber-400 transition-colors">{t('Home')}</Link></li>
-              <li><Link to="/products" className="hover:text-amber-400 transition-colors">{t('Products')}</Link></li>
-              <li><Link to="/cart" className="hover:text-amber-400 transition-colors">{t('Cart')}</Link></li>
-              <li><Link to="/track" className="hover:text-amber-400 transition-colors">{t('Track Order')}</Link></li>
-              <li><Link to="/admin" className="hover:text-amber-400 transition-colors">{t('Admin')}</Link></li>
-            </ul>
           </div>
 
           {/* Contact */}

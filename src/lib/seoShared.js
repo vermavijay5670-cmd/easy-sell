@@ -1,7 +1,7 @@
 // Small helpers shared by the website (src/) and the Vercel server routes (api/).
 // Keep this file free of imports so both sides can use it.
 
-export const DEFAULT_SHOP = 'MetalPunch Pro'
+export const DEFAULT_SHOP = 'Easy-Sell'
 
 export function clip(text, max = 160) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim()
