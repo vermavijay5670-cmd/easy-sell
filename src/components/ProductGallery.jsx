@@ -5,13 +5,13 @@ import { useLang } from '../context/LanguageContext'
 
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="400">
-  <rect width="600" height="400" fill="#1e293b"/>
+  <rect width="600" height="400" fill="#0c2d14"/>
   <pattern id="p" x="0" y="0" width="30" height="30" patternUnits="userSpaceOnUse">
-    <circle cx="15" cy="15" r="6" fill="#334155"/>
+    <circle cx="15" cy="15" r="6" fill="#1a3f22"/>
   </pattern>
   <rect width="600" height="400" fill="url(#p)"/>
-  <text x="300" y="210" font-size="28" text-anchor="middle" fill="#f59e0b" font-family="sans-serif" font-weight="bold">PUNCHED PLATE</text>
-  <text x="300" y="240" font-size="14" text-anchor="middle" fill="#94a3b8" font-family="sans-serif">No image available</text>
+  <text x="300" y="210" font-size="28" text-anchor="middle" fill="#f97316" font-family="sans-serif" font-weight="bold">EASY-SELL</text>
+  <text x="300" y="240" font-size="14" text-anchor="middle" fill="#96ae9c" font-family="sans-serif">No image available</text>
 </svg>
 `)
 

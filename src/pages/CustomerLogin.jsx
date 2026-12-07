@@ -3,9 +3,10 @@ import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom'
 import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import toast from 'react-hot-toast'
-import { Leaf, Loader2, Eye, EyeOff, MailCheck } from 'lucide-react'
+import { Loader2, Eye, EyeOff, MailCheck } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
+import BrandMark from '../components/BrandMark'
 
 // Field component defined OUTSIDE to avoid focus-loss bug
 function Field({ label, name, type, placeholder, value, onChange, error, rightElement }) {
@@ -176,7 +177,7 @@ export default function CustomerLogin() {
         {/* Header */}
         <div className="text-center mb-6">
           <Link to="/" className="inline-flex items-center gap-2 text-amber-700 font-bold text-xl mb-4">
-            <Leaf className="w-6 h-6" />
+            <BrandMark size={32} />
             {shopName}
           </Link>
           <h1 className="text-2xl font-bold text-gray-800">

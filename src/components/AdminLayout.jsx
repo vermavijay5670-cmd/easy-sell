@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, ShoppingBag, Package, Settings, ChevronLeft, ExternalLink, LogOut, Cog } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Package, Settings, ChevronLeft, ExternalLink, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { useSeo } from '../lib/useSeo'
+import BrandMark from './BrandMark'
 
 // Admin screens: floating dark sidebar on desktop, bottom tab bar with a raised round
 // button on phones and tablets.
@@ -74,9 +75,7 @@ export default function AdminLayout() {
         <div className="bg-slate-950 rounded-3xl shadow-xl shadow-slate-900/20">
           <div className="relative px-4 pt-5 pb-11">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-slate-100">
-                <Cog className="w-6 h-6" />
-              </div>
+              <BrandMark size={44} />
               {!collapsed && (
                 <div className="min-w-0">
                   <p className="text-white font-bold leading-tight truncate">{shopName}</p>
@@ -132,7 +131,7 @@ export default function AdminLayout() {
 
       {/* ───────── Phone / tablet: slim top bar ───────── */}
       <header className="lg:hidden sticky top-0 z-30 bg-slate-950 text-white flex items-center gap-3 px-4 py-3">
-        <Cog className="w-5 h-5 text-amber-400" />
+        <BrandMark size={28} className="!rounded-lg" />
         <span className="font-bold truncate">{shopName}</span>
         <span className="text-[10px] tracking-[0.2em] text-slate-400 font-semibold">ADMIN</span>
         <Link to="/" aria-label="View website" className="ml-auto p-2 rounded-full hover:bg-white/10"><ExternalLink className="w-5 h-5" /></Link>

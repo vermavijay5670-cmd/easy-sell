@@ -109,7 +109,7 @@ export default function App() {
           position="top-right"
           toastOptions={{
             duration: 3000,
-            style: { borderRadius: '10px', fontSize: '14px', background: '#1e293b', color: '#fff' },
+            style: { borderRadius: '10px', fontSize: '14px', background: '#0c2d14', color: '#fff' },
           }}
         />
         <AppLayout />

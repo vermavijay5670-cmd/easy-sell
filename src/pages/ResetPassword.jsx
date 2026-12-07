@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import toast from 'react-hot-toast'
-import { Leaf, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
+import BrandMark from '../components/BrandMark'
 
 const input = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400'
 
@@ -42,7 +43,7 @@ export default function ResetPassword() {
       <div className="bg-white rounded-3xl shadow-xl p-8 w-full max-w-md">
         <div className="text-center mb-6">
           <Link to="/" className="inline-flex items-center gap-2 text-amber-700 font-bold text-xl mb-4">
-            <Leaf className="w-6 h-6" /> {shopName}
+            <BrandMark size={32} /> {shopName}
           </Link>
           <h1 className="text-2xl font-bold text-gray-800">{t('Set a New Password')}</h1>
         </div>

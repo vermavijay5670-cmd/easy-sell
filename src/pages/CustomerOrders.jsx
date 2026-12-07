@@ -8,9 +8,10 @@ import { useCart } from '../context/CartContext'
 import { canDownloadSlip, downloadOrderSlip } from '../lib/orderSlip'
 import { useProducts } from '../context/ProductsContext'
 import OrderTimeline, { STATUS_INFO } from '../components/OrderTimeline'
-import { Leaf, Package, LogOut, ShoppingBag, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
+import { Package, LogOut, ShoppingBag, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
+import BrandMark from '../components/BrandMark'
 
 export default function CustomerOrders() {
   const { t, lang } = useLang()
@@ -134,7 +135,7 @@ export default function CustomerOrders() {
       <nav className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 text-green-700 font-bold text-lg">
-            <Leaf className="w-5 h-5" />
+            <BrandMark size={28} />
             {shopName}
           </Link>
           <div className="flex items-center gap-3">

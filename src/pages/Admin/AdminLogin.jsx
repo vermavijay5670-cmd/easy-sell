@@ -3,8 +3,9 @@ import { useNavigate, Navigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
 import toast from 'react-hot-toast'
-import { Leaf, Loader2, ArrowLeft } from 'lucide-react'
+import { Loader2, ArrowLeft } from 'lucide-react'
 import { useSeo } from '../../lib/useSeo'
+import BrandMark from '../../components/BrandMark'
 
 export default function AdminLogin() {
   useSeo({ title: 'Admin', noindex: true })
@@ -42,9 +43,7 @@ export default function AdminLogin() {
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-amber-100 rounded-2xl mb-3">
-            <Leaf className="w-7 h-7 text-amber-600" />
-          </div>
+          <div className="inline-flex mb-3"><BrandMark size={64} className="shadow-md" /></div>
           <h1 className="text-2xl font-bold text-gray-800">Admin Login</h1>
           <p className="text-sm text-gray-500 mt-1">{shopName} Admin Panel</p>
         </div>

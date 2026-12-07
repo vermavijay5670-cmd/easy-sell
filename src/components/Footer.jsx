@@ -1,8 +1,9 @@
 import { useSettings } from '../context/SettingsContext'
-import { Cog, Phone, Mail, MapPin } from 'lucide-react'
+import { Phone, Mail, MapPin } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { InstagramIcon, FacebookIcon, WhatsAppIcon } from './BrandIcons'
 import { socialUrl, whatsappUrl, telUrl } from '../lib/contactLinks'
+import BrandMark from './BrandMark'
 
 const YEAR = new Date().getFullYear()
 
@@ -21,9 +22,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center">
-                <Cog className="w-5 h-5 text-slate-900" />
-              </div>
+              <BrandMark size={40} />
               <span className="text-white font-bold text-xl">{shopName}</span>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed mb-5 max-w-sm">

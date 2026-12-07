@@ -8,13 +8,13 @@ import FavouriteButton from './FavouriteButton'
 // SVG thumbnail showing punched-hole pattern
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">
-  <rect width="300" height="300" fill="#1e293b"/>
+  <rect width="300" height="300" fill="#0c2d14"/>
   <pattern id="p" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
-    <circle cx="12" cy="12" r="5" fill="#334155"/>
+    <circle cx="12" cy="12" r="5" fill="#1a3f22"/>
   </pattern>
   <rect width="300" height="300" fill="url(#p)"/>
-  <text x="150" y="168" font-size="22" text-anchor="middle" fill="#f59e0b" font-family="sans-serif" font-weight="bold">PUNCHED</text>
-  <text x="150" y="192" font-size="14" text-anchor="middle" fill="#94a3b8" font-family="sans-serif">PLATE</text>
+  <text x="150" y="168" font-size="22" text-anchor="middle" fill="#f97316" font-family="sans-serif" font-weight="bold">EASY-SELL</text>
+  <text x="150" y="192" font-size="14" text-anchor="middle" fill="#96ae9c" font-family="sans-serif">NO IMAGE</text>
 </svg>
 `)
 

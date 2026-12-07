@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ShoppingCart, Menu, X, Cog, User, PackageSearch } from 'lucide-react'
+import { ShoppingCart, Menu, X, User, PackageSearch } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import SearchBar from './SearchBar'
 import LanguageToggle from './LanguageToggle'
 import { useLang } from '../context/LanguageContext'
+import BrandMark from './BrandMark'
 
 export default function Navbar({ onSearch }) {
   const { t } = useLang()
@@ -28,9 +29,7 @@ export default function Navbar({ onSearch }) {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 text-white font-bold text-xl group">
-            <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center shadow-lg group-hover:bg-amber-400 transition-colors">
-              <Cog className="w-5 h-5 text-slate-900 group-hover:rotate-45 transition-transform duration-300" />
-            </div>
+            <BrandMark size={40} className="shadow-lg group-hover:scale-105 transition-transform duration-200" />
             <span className="tracking-tight truncate max-w-[7.5rem] min-[420px]:max-w-[10rem] sm:max-w-none text-white">
               {shopName}
             </span>

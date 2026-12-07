@@ -6,9 +6,9 @@ import { useLang } from '../context/LanguageContext'
 
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56">
-  <rect width="56" height="56" fill="#1e293b"/>
+  <rect width="56" height="56" fill="#0c2d14"/>
   <pattern id="p" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
-    <circle cx="4" cy="4" r="1.5" fill="#334155"/>
+    <circle cx="4" cy="4" r="1.5" fill="#1a3f22"/>
   </pattern>
   <rect width="56" height="56" fill="url(#p)"/>
 </svg>
