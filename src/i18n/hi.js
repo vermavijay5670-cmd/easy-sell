@@ -319,4 +319,5 @@ export const hi = {
   "We have not added contact details yet. Please check back soon.": "अभी संपर्क की जानकारी नहीं जोड़ी गई है। कृपया बाद में देखें।",
   "Welcome! Log in to see your orders and save your details.": "स्वागत है! अपने ऑर्डर देखने और जानकारी सेव करने के लिए लॉगिन करें।",
   "No products in this category yet": "इस श्रेणी में अभी कोई प्रोडक्ट नहीं",
+  "₹{price} each": "₹{price} प्रति नग",
 }
