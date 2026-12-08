@@ -11,7 +11,7 @@ import { useSettings } from '../context/SettingsContext'
 import { useSeo } from '../lib/useSeo'
 import { productJsonLd, absoluteUrl } from '../lib/seoShared'
 import { photosOf } from '../lib/media'
-import { hasVariants, defaultVariant, cartKey, keyOf, priceRange } from '../lib/variants'
+import { hasVariants, defaultVariant, cartKey, keyOf, priceRange, bundleOf, optionAvailable } from '../lib/variants'
 
 const highlights = [
   { icon: <Ruler className="w-4 h-4" />, text: 'CNC precision-punched' },
@@ -39,7 +39,8 @@ export default function ProductDetail() {
   // the chosen option (first one that is in stock until the customer picks)
   const variant = withOptions ? (product.variants.find(v => v.id === pickedId) || defaultVariant(product)) : undefined
   const price = variant ? variant.price : product?.price
-  const stock = variant ? variant.stock : product?.stock
+  // how many of the chosen option the shop can supply (all options draw from the product's one stock)
+  const stock = product ? optionAvailable(product, variant) : 0
   const cartItem = product ? cart.find(item => keyOf(item) === cartKey(product.id, variant?.id)) : undefined
 
   if (loading) {
@@ -128,7 +129,7 @@ export default function ProductDetail() {
                 <div className="flex flex-wrap gap-2">
                   {product.variants.map(v => {
                     const selected = v.id === variant.id
-                    const sold = v.stock < 1
+                    const sold = optionAvailable(product, v) < 1
                     return (
                       <button
                         key={v.id} type="button" role="radio" aria-checked={selected} disabled={sold}
@@ -142,6 +143,9 @@ export default function ProductDetail() {
                         <span className={`block text-xs ${sold ? 'text-slate-300' : 'text-slate-500'}`}>
                           {sold ? t('Sold out') : `₹${v.price.toLocaleString()}`}
                         </span>
+                        {!sold && bundleOf(v) > 1 && (
+                          <span className="block text-[11px] text-slate-400">{t('Bundle of {n}', { n: bundleOf(v) })}</span>
+                        )}
                       </button>
                     )
                   })}

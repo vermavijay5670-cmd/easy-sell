@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext'
 import toast from 'react-hot-toast'
 import { useLang } from '../context/LanguageContext'
 import FavouriteButton from './FavouriteButton'
-import { hasVariants, priceRange, keyOf } from '../lib/variants'
+import { hasVariants, priceRange, keyOf, optionAvailable } from '../lib/variants'
 
 // SVG thumbnail showing punched-hole pattern
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
@@ -42,7 +42,8 @@ export default function ProductCard({ product }) {
   // products with options are added from their page, where the customer picks one
   const cartItem = withOptions ? undefined : cart.find(item => keyOf(item) === product.id)
   const inCart = !!cartItem
-  const outOfStock = product.stock === 0
+  // with options it is sold out when not even the smallest bundle is left
+  const outOfStock = withOptions ? !product.variants.some(v => optionAvailable(product, v) > 0) : product.stock === 0
 
   const handleAddToCart = () => {
     addToCart(product)

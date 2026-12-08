@@ -11,7 +11,7 @@ import OrderTimeline, { STATUS_INFO } from '../components/OrderTimeline'
 import { Package, LogOut, ShoppingBag, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
-import { hasVariants, findVariant } from '../lib/variants'
+import { hasVariants, findVariant, optionAvailable } from '../lib/variants'
 import BrandMark from '../components/BrandMark'
 
 export default function CustomerOrders() {
@@ -93,7 +93,7 @@ export default function CustomerOrders() {
     })
     const known = lines.filter(l => l.product)
     const notSold = lines.length - known.length
-    if (!known.some(l => (l.variant ? l.variant.stock : l.product.stock) > 0)) { toast.error(t('These items are not available right now')); return }
+    if (!known.some(l => optionAvailable(l.product, l.variant) > 0)) { toast.error(t('These items are not available right now')); return }
     const skipped = addItems(known)
     const notes = [...(notSold ? [t('{n} no longer sold', { n: notSold })] : []), ...skipped]
     if (notes.length) toast(t('Added to cart. Not fully available: {list}', { list: notes.join(', ') }), { duration: 6000 })

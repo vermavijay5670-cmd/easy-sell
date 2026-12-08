@@ -1,14 +1,16 @@
 -- =============================================================
--- Product options (variants): e.g. thickness or size, each with its own price and stock.
+-- Product options (variants): e.g. a single piece, a bundle of 50, a bundle of 100.
 -- Run ONCE in Supabase Dashboard -> SQL Editor, AFTER all the other migrations
--- (including supabase-migration-hardening.sql). Safe to run again.
+-- (including supabase-migration-hardening.sql). Safe to run again, and safe to run if you
+-- already ran an earlier version of this file.
 --
 -- What it does:
---  * Adds products.variants: a list of { id, label, price, stock }.
+--  * Adds products.variants: a list of { id, label, price, bundle }.
+--  * A product still has ONE stock, counted in single units. Ordering one of an option takes
+--    `bundle` units from it (a bundle of 50 takes 50).
 --  * Orders for a product with options must name the option. The database takes the price
---    from that option (never from the browser) and checks / reduces that option's stock.
---    products.stock stays equal to the total of all options.
---  * Cancelling an order gives the stock back to the same option; re-opening takes it again.
+--    from that option (never from the browser) and checks / reduces the product's stock.
+--  * Cancelling an order gives the units back; re-opening it takes them again.
 --  * Products without options work exactly as before.
 -- =============================================================
 
@@ -28,59 +30,35 @@ BEGIN
   END IF;
 END $$;
 
--- Takes (negative delta) or gives back (positive delta) stock for one product, or one option of it.
--- Taking more than is available raises a friendly error. Giving back to a product or option that
--- no longer exists does nothing. Internal helper: not callable from the browser.
-CREATE OR REPLACE FUNCTION public.shift_stock(p_pid INT, p_vid TEXT, p_delta INT)
+-- Options saved by an earlier version had their own "stock". Now they have "bundle of" (1 = a single unit);
+-- the product's stock stays as it is.
+UPDATE products
+   SET variants = (
+     SELECT jsonb_agg(
+              (e - 'stock') || jsonb_build_object('bundle', GREATEST(1, COALESCE(NULLIF(e->>'bundle', '')::int, 1)))
+              ORDER BY ord)
+       FROM jsonb_array_elements(variants) WITH ORDINALITY AS t(e, ord))
+ WHERE jsonb_typeof(variants) = 'array' AND jsonb_array_length(variants) > 0
+   AND EXISTS (SELECT 1 FROM jsonb_array_elements(variants) e WHERE NOT (e ? 'bundle') OR e ? 'stock');
+
+-- Takes (negative) or gives back (positive) units of a product's stock. Taking more than is
+-- available raises a friendly error. Giving back to a product that no longer exists does nothing.
+-- Internal helper: not callable from the browser.
+CREATE OR REPLACE FUNCTION public.shift_stock(p_pid INT, p_delta INT)
 RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE
-  v_name TEXT;
-  v_variants JSONB;
-  v_new JSONB;
-  v_stock INT;
-  v_found BOOLEAN;
+DECLARE v_name TEXT;
 BEGIN
-  SELECT name, variants INTO v_name, v_variants FROM products WHERE id = p_pid FOR UPDATE;
+  SELECT name INTO v_name FROM products WHERE id = p_pid FOR UPDATE;
   IF NOT FOUND THEN
     IF p_delta < 0 THEN RAISE EXCEPTION 'A product in your cart is no longer available'; END IF;
     RETURN;
   END IF;
-
-  IF p_vid IS NULL OR p_vid = '' THEN
-    UPDATE products SET stock = stock + p_delta, updated_at = now()
-    WHERE id = p_pid AND stock + p_delta >= 0;
-    IF NOT FOUND THEN RAISE EXCEPTION 'Not enough stock for %', v_name; END IF;
-    RETURN;
-  END IF;
-
-  SELECT COALESCE(bool_or(e->>'id' = p_vid), false) INTO v_found FROM jsonb_array_elements(v_variants) e;
-  IF NOT v_found THEN
-    IF p_delta < 0 THEN RAISE EXCEPTION 'An option of % is no longer available', v_name; END IF;
-    RETURN;
-  END IF;
-
-  SELECT (e->>'stock')::int INTO v_stock FROM jsonb_array_elements(v_variants) e WHERE e->>'id' = p_vid;
-  IF v_stock + p_delta < 0 THEN
-    RAISE EXCEPTION 'Not enough stock for % (%)', v_name,
-      (SELECT e->>'label' FROM jsonb_array_elements(v_variants) e WHERE e->>'id' = p_vid);
-  END IF;
-
-  SELECT jsonb_agg(
-           CASE WHEN e->>'id' = p_vid
-                THEN jsonb_set(e, '{stock}', to_jsonb((e->>'stock')::int + p_delta))
-                ELSE e END
-           ORDER BY ord)
-    INTO v_new
-    FROM jsonb_array_elements(v_variants) WITH ORDINALITY AS t(e, ord);
-
-  UPDATE products
-     SET variants = v_new,
-         stock = (SELECT COALESCE(sum((e->>'stock')::int), 0) FROM jsonb_array_elements(v_new) e),
-         updated_at = now()
-   WHERE id = p_pid;
+  UPDATE products SET stock = stock + p_delta, updated_at = now()
+   WHERE id = p_pid AND stock + p_delta >= 0;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Not enough stock for %', v_name; END IF;
 END $$;
 
-REVOKE ALL ON FUNCTION public.shift_stock(INT, TEXT, INT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.shift_stock(INT, INT) FROM PUBLIC, anon, authenticated;
 
 -- Order placing: same rules as the hardening migration, plus options.
 CREATE OR REPLACE FUNCTION public.prepare_order()
@@ -94,6 +72,9 @@ DECLARE
   v_var JSONB;
   v_has BOOLEAN;
   v_price NUMERIC;
+  v_bundle INT;
+  v_units INT;
+  v_stock INT;
   v_item JSONB;
 BEGIN
   IF jsonb_typeof(NEW.items) IS DISTINCT FROM 'array' OR jsonb_array_length(NEW.items) = 0 THEN
@@ -142,11 +123,12 @@ BEGIN
       RAISE EXCEPTION 'You can order at most 100 of % at a time. Please call the shop for bulk orders.', r.name;
     END IF;
 
-    -- read the options now (an earlier line of this order may have changed their stock)
-    SELECT variants INTO v_variants FROM products WHERE id = r.pid FOR UPDATE;
+    -- read the options and stock now (an earlier line of this order may have taken some)
+    SELECT variants, stock INTO v_variants, v_stock FROM products WHERE id = r.pid FOR UPDATE;
     v_has := jsonb_typeof(v_variants) = 'array' AND jsonb_array_length(v_variants) > 0;
     v_var := NULL;
     v_price := r.price;
+    v_bundle := 1;
 
     IF v_has THEN
       IF r.vid IS NULL THEN
@@ -157,18 +139,27 @@ BEGIN
         RAISE EXCEPTION 'An option of % is no longer available', r.name;
       END IF;
       v_price := (v_var->>'price')::numeric;
+      v_bundle := GREATEST(1, COALESCE(NULLIF(v_var->>'bundle', '')::int, 1));
     ELSIF r.vid IS NOT NULL THEN
       RAISE EXCEPTION 'An option of % is no longer available', r.name;
     END IF;
 
-    PERFORM public.shift_stock(r.pid, r.vid, (-r.qty)::int);
+    v_units := r.qty * v_bundle;
+    IF v_stock < v_units THEN
+      IF v_var IS NOT NULL THEN
+        RAISE EXCEPTION 'Not enough stock for % (%)', r.name, v_var->>'label';
+      END IF;
+      RAISE EXCEPTION 'Not enough stock for %', r.name;
+    END IF;
+    PERFORM public.shift_stock(r.pid, -v_units);
 
     v_total := v_total + v_price * r.qty;
     v_item := jsonb_build_object(
       'id', r.pid, 'name', r.name, 'price', v_price,
       'unit', r.unit, 'image', r.image, 'quantity', r.qty);
     IF v_var IS NOT NULL THEN
-      v_item := v_item || jsonb_build_object('variant_id', r.vid, 'variant', v_var->>'label');
+      -- the bundle is kept on the order so a cancel gives back the right number, even if the option is edited later
+      v_item := v_item || jsonb_build_object('variant_id', r.vid, 'variant', v_var->>'label', 'bundle', v_bundle);
     END IF;
     v_items := v_items || v_item;
   END LOOP;
@@ -181,7 +172,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
--- Cancel gives the stock back (to the same option); re-opening a cancelled order takes it again.
+-- Cancel gives the units back; re-opening a cancelled order takes them again.
 CREATE OR REPLACE FUNCTION public.adjust_stock_on_status()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE r RECORD;
@@ -189,19 +180,24 @@ BEGIN
   IF NEW.stock_reserved AND NEW.status IS DISTINCT FROM OLD.status THEN
     IF NEW.status = 'cancelled' AND OLD.status <> 'cancelled' THEN
       FOR r IN
-        SELECT (e->>'id')::int AS pid, NULLIF(e->>'variant_id', '') AS vid, SUM((e->>'quantity')::int) AS qty
-        FROM jsonb_array_elements(NEW.items) e GROUP BY 1, 2 ORDER BY 1, 2 NULLS FIRST
+        SELECT (e->>'id')::int AS pid,
+               SUM((e->>'quantity')::int * GREATEST(1, COALESCE(NULLIF(e->>'bundle', '')::int, 1))) AS units
+        FROM jsonb_array_elements(NEW.items) e GROUP BY 1 ORDER BY 1
       LOOP
-        PERFORM public.shift_stock(r.pid, r.vid, r.qty::int);
+        PERFORM public.shift_stock(r.pid, r.units::int);
       END LOOP;
     ELSIF OLD.status = 'cancelled' AND NEW.status <> 'cancelled' THEN
       FOR r IN
-        SELECT (e->>'id')::int AS pid, NULLIF(e->>'variant_id', '') AS vid, SUM((e->>'quantity')::int) AS qty
-        FROM jsonb_array_elements(NEW.items) e GROUP BY 1, 2 ORDER BY 1, 2 NULLS FIRST
+        SELECT (e->>'id')::int AS pid,
+               SUM((e->>'quantity')::int * GREATEST(1, COALESCE(NULLIF(e->>'bundle', '')::int, 1))) AS units
+        FROM jsonb_array_elements(NEW.items) e GROUP BY 1 ORDER BY 1
       LOOP
-        PERFORM public.shift_stock(r.pid, r.vid, (-r.qty)::int);
+        PERFORM public.shift_stock(r.pid, (-r.units)::int);
       END LOOP;
     END IF;
   END IF;
   RETURN NEW;
 END $$;
+
+-- the earlier version of this file had a 3-argument helper; nothing uses it any more
+DROP FUNCTION IF EXISTS public.shift_stock(INT, TEXT, INT);

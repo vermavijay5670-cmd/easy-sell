@@ -326,4 +326,6 @@ export const hi = {
   "Options": "विकल्प",
   "Choose an option": "एक विकल्प चुनें",
   "Sold out": "स्टॉक खत्म",
+  "Bundle of {n}": "{n} का बंडल",
+  "Not enough stock left for this option": "इस विकल्प के लिए पर्याप्त स्टॉक नहीं बचा",
 }
