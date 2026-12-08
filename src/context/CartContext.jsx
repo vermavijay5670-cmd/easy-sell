@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { useProducts } from './ProductsContext'
 import { useCustomerAuth } from './CustomerAuthContext'
 import { useLang } from './LanguageContext'
+import { hasVariants, findVariant, keyOf, cartKey } from '../lib/variants'
 
 const CartContext = createContext()
 
@@ -47,11 +48,19 @@ export function CartProvider({ children }) {
 
     for (const item of cartRef.current) {
       const p = byId.get(item.id)
-      if (!p || p.stock < 1) { removed.push(item.name); changed = true; continue }
-      const quantity = Math.min(item.quantity, p.stock)
+      // what can be bought for this line: the chosen option's stock, or the product's
+      const variant = findVariant(p, item.variantId)
+      const gone = !p || (hasVariants(p) ? !variant : !!item.variantId)
+      const avail = variant ? variant.stock : p?.stock
+      if (gone || avail < 1) { removed.push(item.name); changed = true; continue }
+      const quantity = Math.min(item.quantity, avail)
       if (quantity !== item.quantity) adjusted.push(p.name)
-      const updated = { ...item, name: p.name, name_hi: p.name_hi, price: p.price, unit: p.unit, image: p.image, stock: p.stock, quantity }
-      if (['name', 'name_hi', 'price', 'unit', 'image', 'stock', 'quantity'].some(k => updated[k] !== item[k])) changed = true
+      const updated = {
+        ...item, name: p.name, name_hi: p.name_hi, price: variant ? variant.price : p.price,
+        unit: p.unit, image: p.image, stock: avail, quantity,
+        ...(variant ? { variant: variant.label } : {}),
+      }
+      if (['name', 'name_hi', 'price', 'unit', 'image', 'stock', 'quantity', 'variant'].some(k => updated[k] !== item[k])) changed = true
       next.push(updated)
     }
 
@@ -61,19 +70,29 @@ export function CartProvider({ children }) {
     if (adjusted.length) toast(tRef.current('Quantity reduced to available stock: {list}', { list: adjusted.join(', ') }), { duration: 5000 })
   }, [products, live])
 
-  const addToCart = (product) => {
-    const existing = cart.find(item => item.id === product.id)
-    const limit = product.stock ?? Infinity
+  // A cart line is a product, or one option (variant) of a product.
+  const lineFor = (product, variant, quantity) => {
+    const { variants: _v, ...rest } = product
+    return variant
+      ? { ...rest, variantId: variant.id, variant: variant.label, price: variant.price, stock: variant.stock, quantity }
+      : { ...rest, quantity }
+  }
+
+  const addToCart = (product, variant) => {
+    if (hasVariants(product) && !variant) { toast.error(tRef.current('Please choose an option')); return }
+    const key = cartKey(product.id, variant?.id)
+    const existing = cart.find(item => keyOf(item) === key)
+    const limit = (variant ? variant.stock : product.stock) ?? Infinity
     if ((existing?.quantity ?? 0) + 1 > limit) {
       toast.error(tRef.current('Only {n} available', { n: limit }))
       return
     }
     setCart(prev => {
-      const found = prev.find(item => item.id === product.id)
+      const found = prev.find(item => keyOf(item) === key)
       if (found) {
-        return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+        return prev.map(item => keyOf(item) === key ? { ...item, quantity: item.quantity + 1 } : item)
       }
-      return [...prev, { ...product, quantity: 1 }]
+      return [...prev, lineFor(product, variant, 1)]
     })
   }
 
@@ -81,35 +100,39 @@ export function CartProvider({ children }) {
   const addItems = (lines) => {
     const skipped = []
     let next = [...cartRef.current]
-    for (const { product, quantity } of lines) {
-      if (!product || product.stock < 1) { skipped.push(product?.name || tRef.current('an item')); continue }
-      const idx = next.findIndex(i => i.id === product.id)
+    for (const { product, variant, quantity } of lines) {
+      const avail = variant ? variant.stock : product?.stock
+      const label = product ? (variant ? `${product.name} (${variant.label})` : product.name) : tRef.current('an item')
+      if (!product || avail < 1) { skipped.push(label); continue }
+      const key = cartKey(product.id, variant?.id)
+      const idx = next.findIndex(i => keyOf(i) === key)
       const have = idx >= 0 ? next[idx].quantity : 0
-      const qty = Math.min(have + quantity, product.stock)
-      if (qty < have + quantity) skipped.push(tRef.current('{name} (only {n} available)', { name: product.name, n: product.stock }))
+      const qty = Math.min(have + quantity, avail)
+      if (qty < have + quantity) skipped.push(tRef.current('{name} (only {n} available)', { name: label, n: avail }))
       next = idx >= 0
         ? next.map((i, n) => n === idx ? { ...i, quantity: qty } : i)
-        : [...next, { ...product, quantity: qty }]
+        : [...next, lineFor(product, variant, qty)]
     }
     setCart(next)
     return skipped
   }
 
-  const removeFromCart = (id) => {
-    setCart(prev => prev.filter(item => item.id !== id))
+  // removeFromCart / updateQuantity take the line's key: keyOf(item)
+  const removeFromCart = (key) => {
+    setCart(prev => prev.filter(item => keyOf(item) !== key))
   }
 
-  const updateQuantity = (id, qty) => {
+  const updateQuantity = (key, qty) => {
     if (qty < 1) {
-      removeFromCart(id)
+      removeFromCart(key)
       return
     }
-    const item = cart.find(i => i.id === id)
+    const item = cart.find(i => keyOf(i) === key)
     if (item?.stock != null && qty > item.stock) {
       toast.error(tRef.current('Only {n} available', { n: item.stock }))
       qty = item.stock
     }
-    setCart(prev => prev.map(i => i.id === id ? { ...i, quantity: qty } : i))
+    setCart(prev => prev.map(i => keyOf(i) === key ? { ...i, quantity: qty } : i))
   }
 
   const clearCart = () => setCart([])

@@ -8,6 +8,7 @@ import toast from 'react-hot-toast'
 import { ShoppingBag, Loader2 } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
+import { keyOf } from '../lib/variants'
 
 const INITIAL_FORM = {
   fullName: '', email: '', phone: '', address: '',
@@ -163,7 +164,8 @@ export default function Checkout() {
         pincode: form.pincode,
         landmark: form.landmark,
         notes: form.notes,
-        items: cart,
+        // the database re-prices from the product (and chosen option), so only ids and quantities matter
+        items: cart.map(i => ({ ...i, variant_id: i.variantId ?? null })),
         total: cartTotal,
         status: 'pending',
         payment_method: 'cod',
@@ -265,10 +267,10 @@ export default function Checkout() {
             <h2 className="font-semibold text-gray-800 mb-4 text-lg">{t('Order Summary')}</h2>
             <div className="space-y-3 max-h-72 overflow-y-auto">
               {cart.map(item => (
-                <div key={item.id} className="flex gap-3 items-center">
+                <div key={keyOf(item)} className="flex gap-3 items-center">
                   <img src={item.image} alt={localize(item, 'name')} className="w-10 h-10 rounded-lg object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-700 line-clamp-1">{localize(item, 'name')}</p>
+                    <p className="text-sm font-medium text-gray-700 line-clamp-1">{localize(item, 'name')}{item.variant ? ` · ${item.variant}` : ''}</p>
                     <p className="text-xs text-gray-400">{t('x{quantity}', { quantity: item.quantity })}</p>
                   </div>
                   <span className="text-sm font-semibold text-amber-700 shrink-0">₹{(item.price * item.quantity).toFixed(2)}</span>

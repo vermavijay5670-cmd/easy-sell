@@ -3,6 +3,7 @@ import { X, Plus, Minus, ShoppingBag, Trash2, Layers } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { Link } from 'react-router-dom'
 import { useLang } from '../context/LanguageContext'
+import { keyOf } from '../lib/variants'
 
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56">
@@ -74,8 +75,10 @@ export default function CartSidebar() {
               </button>
             </div>
           ) : (
-            cart.map(item => (
-              <div key={item.id} className="flex gap-3 bg-white border border-slate-100 rounded-xl p-3 shadow-sm">
+            cart.map(item => {
+              const lineName = localize(item, 'name') + (item.variant ? ` (${item.variant})` : '')
+              return (
+              <div key={keyOf(item)} className="flex gap-3 bg-white border border-slate-100 rounded-xl p-3 shadow-sm">
                 <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-800 shrink-0">
                   <img
                     src={item.image || NO_PHOTO}
@@ -86,6 +89,7 @@ export default function CartSidebar() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm text-slate-800 line-clamp-2 leading-tight">{localize(item, 'name')}</p>
+                  {item.variant && <p className="text-xs font-semibold text-slate-600 mt-0.5 truncate">{item.variant}</p>}
                   <div className="flex items-center gap-1 mt-0.5">
                     <Layers className="w-3 h-3 text-slate-300" />
                     <p className="text-xs text-slate-400 truncate">{item.unit}</p>
@@ -94,24 +98,24 @@ export default function CartSidebar() {
                 </div>
                 <div className="flex flex-col items-end justify-between">
                   <button
-                    onClick={() => removeFromCart(item.id)}
-                    aria-label={t('Remove {name}', { name: localize(item, 'name') })}
+                    onClick={() => removeFromCart(keyOf(item))}
+                    aria-label={t('Remove {name}', { name: lineName })}
                     className="text-slate-300 hover:text-red-500 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                   <div className="flex items-center gap-1">
                     <button
-                      onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                      aria-label={t('Decrease quantity of {name}', { name: localize(item, 'name') })}
+                      onClick={() => updateQuantity(keyOf(item), item.quantity - 1)}
+                      aria-label={t('Decrease quantity of {name}', { name: lineName })}
                       className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition-colors"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
                     <span className="w-5 text-center text-sm font-bold text-slate-700">{item.quantity}</span>
                     <button
-                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      aria-label={t('Increase quantity of {name}', { name: localize(item, 'name') })}
+                      onClick={() => updateQuantity(keyOf(item), item.quantity + 1)}
+                      aria-label={t('Increase quantity of {name}', { name: lineName })}
                       className="w-6 h-6 rounded-lg bg-amber-500 hover:bg-amber-400 flex items-center justify-center text-slate-900 transition-colors"
                     >
                       <Plus className="w-3 h-3" />
@@ -119,7 +123,8 @@ export default function CartSidebar() {
                   </div>
                 </div>
               </div>
-            ))
+              )
+            })
           )}
         </div>
 

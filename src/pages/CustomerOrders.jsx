@@ -11,6 +11,7 @@ import OrderTimeline, { STATUS_INFO } from '../components/OrderTimeline'
 import { Package, LogOut, ShoppingBag, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
+import { hasVariants, findVariant } from '../lib/variants'
 import BrandMark from '../components/BrandMark'
 
 export default function CustomerOrders() {
@@ -83,13 +84,16 @@ export default function CustomerOrders() {
 
   // put the items of an old order back in the cart at today's prices / stock
   const handleReorder = (order) => {
-    const lines = (Array.isArray(order.items) ? order.items : []).map(item => ({
-      product: products.find(p => p.id === item.id),
-      quantity: item.quantity,
-    }))
+    const lines = (Array.isArray(order.items) ? order.items : []).map(item => {
+      const found = products.find(p => p.id === item.id)
+      // a product that now has options needs the same option as before; if it is gone, the line counts as no longer sold
+      const variant = found && item.variant_id ? findVariant(found, item.variant_id) : undefined
+      const usable = found && (hasVariants(found) ? !!variant : !item.variant_id)
+      return { product: usable ? found : undefined, variant, quantity: item.quantity }
+    })
     const known = lines.filter(l => l.product)
     const notSold = lines.length - known.length
-    if (!known.some(l => l.product.stock > 0)) { toast.error(t('These items are not available right now')); return }
+    if (!known.some(l => (l.variant ? l.variant.stock : l.product.stock) > 0)) { toast.error(t('These items are not available right now')); return }
     const skipped = addItems(known)
     const notes = [...(notSold ? [t('{n} no longer sold', { n: notSold })] : []), ...skipped]
     if (notes.length) toast(t('Added to cart. Not fully available: {list}', { list: notes.join(', ') }), { duration: 6000 })
@@ -258,7 +262,7 @@ export default function CustomerOrders() {
                               <div key={i} className="flex items-center gap-3">
                                 <img src={item.image} alt={item.name} className="w-10 h-10 rounded-lg object-cover" onError={e => { e.target.style.display='none' }} />
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-gray-800 line-clamp-1">{item.name}</p>
+                                  <p className="text-sm font-medium text-gray-800 line-clamp-1">{item.name}{item.variant ? ` · ${item.variant}` : ''}</p>
                                   <p className="text-xs text-gray-400">{item.unit} × {item.quantity}</p>
                                 </div>
                                 <span className="text-sm font-semibold text-gray-700">₹{(item.price * item.quantity).toFixed(2)}</span>

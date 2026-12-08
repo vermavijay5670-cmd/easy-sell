@@ -20,7 +20,7 @@ const money = (n) => `₹${Number(n).toFixed(2)}`
 // Everything the slip shows, worked out from the saved order (not from the cart or the browser)
 export function slipData(order, shop = {}) {
   const items = (Array.isArray(order.items) ? order.items : []).map(i => ({
-    name: String(i.name ?? ''),
+    name: String(i.name ?? '') + (i.variant ? ` (${i.variant})` : ''),
     unit: String(i.unit ?? ''),
     quantity: Number(i.quantity) || 0,
     price: Number(i.price) || 0,

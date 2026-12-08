@@ -3,6 +3,7 @@ import { ShoppingBag, Plus, Minus, Trash2, Layers } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
+import { keyOf } from '../lib/variants'
 
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">
@@ -42,8 +43,9 @@ export default function Cart() {
         <ul className="space-y-3">
           {cart.map(item => {
             const name = localize(item, 'name')
+            const lineName = item.variant ? `${name} (${item.variant})` : name
             return (
-              <li key={item.id} className="flex gap-3 sm:gap-4 bg-white border border-slate-100 rounded-2xl p-3 sm:p-4 shadow-sm">
+              <li key={keyOf(item)} className="flex gap-3 sm:gap-4 bg-white border border-slate-100 rounded-2xl p-3 sm:p-4 shadow-sm">
                 <Link to={`/products/${item.id}`} className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-slate-800 shrink-0">
                   <img
                     src={item.image || NO_PHOTO}
@@ -57,13 +59,14 @@ export default function Cart() {
                     <Link to={`/products/${item.id}`} className="flex-1 font-semibold text-slate-800 leading-snug line-clamp-2 hover:text-amber-700">{name}</Link>
                     <button
                       type="button"
-                      onClick={() => removeFromCart(item.id)}
-                      aria-label={t('Remove {name}', { name })}
+                      onClick={() => removeFromCart(keyOf(item))}
+                      aria-label={t('Remove {name}', { name: lineName })}
                       className="p-1.5 -mr-1.5 -mt-1 text-slate-300 hover:text-red-500 transition-colors"
                     >
                       <Trash2 className="w-[18px] h-[18px]" />
                     </button>
                   </div>
+                  {item.variant && <p className="text-xs font-semibold text-slate-600 mt-0.5 truncate">{item.variant}</p>}
                   <p className="flex items-center gap-1 text-xs text-slate-400 mt-0.5 truncate"><Layers className="w-3 h-3 shrink-0" /> {item.unit}</p>
                   {item.stock > 0 && item.stock <= 5 && <p className="text-xs font-semibold text-red-500 mt-0.5">{t('Only {stock} left!', { stock: item.stock })}</p>}
                   <div className="flex items-end justify-between gap-2 mt-auto pt-2">
@@ -74,8 +77,8 @@ export default function Cart() {
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                        aria-label={t('Decrease quantity of {name}', { name })}
+                        onClick={() => updateQuantity(keyOf(item), item.quantity - 1)}
+                        aria-label={t('Decrease quantity of {name}', { name: lineName })}
                         className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition-colors"
                       >
                         <Minus className="w-4 h-4" />
@@ -83,8 +86,8 @@ export default function Cart() {
                       <span className="w-7 text-center font-bold text-slate-800" aria-live="polite">{item.quantity}</span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        aria-label={t('Increase quantity of {name}', { name })}
+                        onClick={() => updateQuantity(keyOf(item), item.quantity + 1)}
+                        aria-label={t('Increase quantity of {name}', { name: lineName })}
                         className="w-8 h-8 rounded-lg bg-amber-500 hover:bg-amber-600 flex items-center justify-center text-slate-900 transition-colors"
                       >
                         <Plus className="w-4 h-4" />

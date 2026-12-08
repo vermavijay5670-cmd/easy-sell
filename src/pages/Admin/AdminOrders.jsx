@@ -43,7 +43,7 @@ const printSlip = (order, shopName) => {
   if (!w) { toast.error('Allow pop-ups to print the slip'); return }
   const items = (Array.isArray(order.items) ? order.items : [])
   const rows = items.map(i =>
-    `<tr><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="r">${esc(i.quantity)}</td><td class="r">${(Number(i.price) * Number(i.quantity)).toFixed(2)}</td></tr>`).join('')
+    `<tr><td>${esc(i.name)}${i.variant ? ' · ' + esc(i.variant) : ''}</td><td>${esc(i.unit)}</td><td class="r">${esc(i.quantity)}</td><td class="r">${(Number(i.price) * Number(i.quantity)).toFixed(2)}</td></tr>`).join('')
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Order #${esc(shortId(order))}</title>
 <style>body{font-family:Arial,sans-serif;font-size:14px;max-width:420px;margin:16px auto;color:#111}
 h1{font-size:18px;margin:0}h2{font-size:14px;margin:14px 0 4px}table{width:100%;border-collapse:collapse}
@@ -245,7 +245,7 @@ export default function AdminOrders() {
                     <div className="space-y-1">
                       {(Array.isArray(order.items) ? order.items : []).map((item, i) => (
                         <div key={i} className="flex justify-between text-gray-700">
-                          <span>{item.name} x{item.quantity}</span>
+                          <span>{item.name}{item.variant ? ` · ${item.variant}` : ''} x{item.quantity}</span>
                           <span className="font-medium">₹{(item.price * item.quantity).toFixed(2)}</span>
                         </div>
                       ))}

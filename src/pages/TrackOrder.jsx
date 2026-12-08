@@ -74,7 +74,7 @@ export default function TrackOrder() {
           <div className="mt-4 pt-4 border-t space-y-1">
             {items.map((it, i) => (
               <div key={i} className="flex justify-between text-sm text-gray-600">
-                <span>{it.name} <span className="text-gray-400">{t('x{quantity}', { quantity: it.quantity })}</span></span>
+                <span>{it.name}{it.variant ? ` · ${it.variant}` : ''} <span className="text-gray-400">{t('x{quantity}', { quantity: it.quantity })}</span></span>
                 <span>₹{(it.price * it.quantity).toFixed(2)}</span>
               </div>
             ))}

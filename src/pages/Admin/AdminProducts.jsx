@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase, supabaseConfigured } from '../../lib/supabase'
 import { resizeImage } from '../../lib/image'
 import { MAX_PHOTOS, MAX_MEDIA_URL, isValidMediaUrl, parseMedia, photosOf, storagePathOf } from '../../lib/media'
+import { cleanVariantRows, hasVariants, normalizeVariants, priceRange, totalStock, MAX_VARIANTS, MAX_VARIANT_LABEL } from '../../lib/variants'
 import { products as localProducts } from '../../data/products'
 import { useSettings } from '../../context/SettingsContext'
 import { useProducts } from '../../context/ProductsContext'
@@ -20,6 +21,11 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const [form, setForm] = useState(product
     ? { ...EMPTY, ...product, badge: product.badge || '', description: product.description || '', media_url: product.media_url || '', name_hi: product.name_hi || '', description_hi: product.description_hi || '' }
     : { ...EMPTY, category: categories[0]?.id || '' })
+  // options (variants): each row has its own name, price and stock; the id stays the same when editing
+  const [variantRows, setVariantRows] = useState(() => normalizeVariants(product?.variants).map(v => ({ id: v.id, label: v.label, price: String(v.price), stock: String(v.stock) })))
+  const setRow = (i, field, value) => setVariantRows(rows => rows.map((r, n) => n === i ? { ...r, [field]: value } : r))
+  const addRow = () => setVariantRows(rows => rows.length >= MAX_VARIANTS ? rows : [...rows, { id: '', label: '', price: '', stock: '' }])
+  const removeRow = (i) => setVariantRows(rows => rows.filter((_, n) => n !== i))
   // photos: saved ones { key, url, preview } and newly picked ones { key, file, preview }
   const [photos, setPhotos] = useState(() => photosOf(product).map(url => ({ key: url, url, preview: url })))
   const [saving, setSaving] = useState(false)
@@ -74,7 +80,10 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!form.name.trim()) return toast.error('Product name is required')
-    if (!(Number(form.price) > 0)) return toast.error('Enter a valid price')
+    const cleaned = cleanVariantRows(variantRows)
+    if (cleaned.error) return toast.error(cleaned.error)
+    const variants = cleaned.variants
+    if (!variants.length && !(Number(form.price) > 0)) return toast.error('Enter a valid price (or add options with their own prices)')
     if (!form.unit.trim()) return toast.error('Enter a unit, e.g. 1 sheet')
     if (!isEdit && photos.length === 0) return toast.error('Add at least one photo (take one or upload)')
     const link = form.media_url.trim()
@@ -92,9 +101,11 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
       const row = {
         name: form.name.trim(),
         category: form.category,
-        price: Number(form.price),
+        // with options, the product shows the lowest option price and the total stock of all options
+        price: variants.length ? Math.min(...variants.map(v => v.price)) : Number(form.price),
         unit: form.unit.trim(),
-        stock: Math.max(0, Math.floor(Number(form.stock) || 0)),
+        stock: variants.length ? totalStock(variants) : Math.max(0, Math.floor(Number(form.stock) || 0)),
+        variants,
         badge: form.badge.trim() || null,
         description: form.description.trim(),
         images: urls,
@@ -117,7 +128,9 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
       const orphan = uploaded.map(u => storagePathOf(u, BUCKET)).filter(Boolean)
       if (orphan.length) supabase.storage.from(BUCKET).remove(orphan).catch(() => {})
       const msg = err.message || 'Save failed'
-      toast.error(/column .*(images|media_url|name_hi|description_hi)|schema cache/i.test(msg)
+      toast.error(/column .*variants/i.test(msg)
+        ? msg + ' (run supabase-migration-variants.sql in Supabase first)'
+        : /column .*(images|media_url|name_hi|description_hi)|schema cache/i.test(msg)
         ? msg + ' (run supabase-migration-product-media.sql in Supabase first)' : msg)
     } finally {
       setSaving(false)
@@ -127,6 +140,10 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const input = 'w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400'
   const label = 'block text-sm font-medium text-gray-700 mb-1'
   const full = photos.length >= MAX_PHOTOS
+  const usingOptions = variantRows.length > 0
+  const livePrices = variantRows.map(r => Number(r.price)).filter(n => n > 0)
+  const livePrice = livePrices.length ? Math.min(...livePrices) : null
+  const liveStock = variantRows.reduce((sum, r) => sum + Math.max(0, Math.floor(Number(r.stock) || 0)), 0)
   const linkKind = form.media_url.trim() ? parseMedia(form.media_url)?.kind : null
   const kindText = { youtube: 'YouTube video', vimeo: 'Vimeo video', video: 'Video file', image: 'Photo', link: 'Link (shown as a button)' }
 
@@ -186,9 +203,42 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
           <div><label htmlFor="prod-3" className={label}>Unit <span className="text-red-500">*</span></label>
             <input id="prod-3" name="unit" value={form.unit} onChange={set} placeholder="1 sheet / 1 kg / 1 pc" className={input} /></div>
           <div><label htmlFor="prod-4" className={label}>Price (₹) <span className="text-red-500">*</span></label>
-            <input id="prod-4" name="price" type="number" min="0" step="0.5" value={form.price} onChange={set} className={input} /></div>
+            <input id="prod-4" name="price" type="number" min="0" step="0.5" value={usingOptions ? (livePrice ?? '') : form.price} onChange={set} disabled={usingOptions} className={`${input} disabled:bg-gray-100 disabled:text-gray-500`} />
+            {usingOptions && <p className="text-[11px] text-gray-400 mt-1">Lowest option price</p>}</div>
           <div><label htmlFor="prod-5" className={label}>Stock</label>
-            <input id="prod-5" name="stock" type="number" min="0" value={form.stock} onChange={set} className={input} /></div>
+            <input id="prod-5" name="stock" type="number" min="0" value={usingOptions ? liveStock : form.stock} onChange={set} disabled={usingOptions} className={`${input} disabled:bg-gray-100 disabled:text-gray-500`} />
+            {usingOptions && <p className="text-[11px] text-gray-400 mt-1">Total of all options</p>}</div>
+        </div>
+
+        {/* Options (variants) */}
+        <div className="rounded-xl border border-gray-200 p-3 space-y-3">
+          <div>
+            <p className="text-sm font-medium text-gray-700">Options (optional)</p>
+            <p className="text-xs text-gray-400">For sizes, thickness, grades and so on. Each option has its own price and stock, and the customer picks one on the product page. Leave empty for a single-price product.</p>
+          </div>
+          {variantRows.length > 0 && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-[1fr_5.5rem_4.5rem_2rem] gap-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400 px-0.5">
+                <span>Name</span><span>Price (₹)</span><span>Stock</span><span />
+              </div>
+              {variantRows.map((r, i) => (
+                <div key={r.id || `row-${i}`} className="grid grid-cols-[1fr_5.5rem_4.5rem_2rem] gap-2 items-center">
+                  <input value={r.label} onChange={e => setRow(i, 'label', e.target.value)} maxLength={MAX_VARIANT_LABEL}
+                    aria-label={`Option ${i + 1} name`} placeholder="e.g. 2 mm" className={input} />
+                  <input type="number" min="0" step="0.5" value={r.price} onChange={e => setRow(i, 'price', e.target.value)}
+                    aria-label={`Option ${i + 1} price`} className={input} />
+                  <input type="number" min="0" value={r.stock} onChange={e => setRow(i, 'stock', e.target.value)}
+                    aria-label={`Option ${i + 1} stock`} className={input} />
+                  <button type="button" onClick={() => removeRow(i)} aria-label={`Remove option ${i + 1}`}
+                    className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 justify-self-center"><Trash2 className="w-4 h-4" /></button>
+                </div>
+              ))}
+            </div>
+          )}
+          <button type="button" onClick={addRow} disabled={variantRows.length >= MAX_VARIANTS}
+            className="flex items-center gap-1.5 border border-dashed border-gray-300 hover:border-amber-400 hover:bg-amber-50 disabled:opacity-50 text-gray-600 text-sm font-medium px-3 py-2 rounded-xl">
+            <Plus className="w-4 h-4" /> Add option
+          </button>
         </div>
 
         <div><label htmlFor="prod-6" className={label}>Badge (optional)</label>
@@ -264,7 +314,7 @@ export default function AdminProducts() {
     setSaving(prev => ({ ...prev, [product.id]: true }))
     try {
       const { error } = await supabase.from('products')
-        .update({ stock: product.stock, active: product.active }).eq('id', product.id)
+        .update(hasVariants(product) ? { active: product.active } : { stock: product.stock, active: product.active }).eq('id', product.id)
       if (error) throw error
       toast.success(`${product.name} updated!`)
       refreshShop()
@@ -373,14 +423,24 @@ export default function AdminProducts() {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-gray-500">{settings.categories.find(c => c.id === product.category)?.name || product.category}</td>
-                  <td className="px-4 py-3 text-amber-700 font-semibold">₹{product.price}</td>
+                  <td className="px-4 py-3 text-amber-700 font-semibold">
+                    {hasVariants(product) && priceRange(product).varies && <span className="text-[10px] font-medium text-gray-400 mr-1">From</span>}
+                    ₹{hasVariants(product) ? priceRange(product).min : product.price}
+                  </td>
                   <td className="px-4 py-3">
                     {product.stock === 0
                       ? <span className="block text-[10px] font-semibold text-red-600 mb-0.5">Out of stock</span>
                       : product.stock <= 5 && <span className="block text-[10px] font-semibold text-orange-600 mb-0.5">Low stock</span>}
+                    {hasVariants(product) ? (
+                      <div title="Edit the product (pencil) to change option stock">
+                        <p className="font-semibold text-gray-700">{product.stock}</p>
+                        <p className="text-[11px] text-gray-400 max-w-[11rem] truncate">{product.variants.map(v => `${v.label}: ${v.stock}`).join(' · ')}</p>
+                      </div>
+                    ) : (
                     <input type="number" min="0" value={product.stock} aria-label={`Stock for ${product.name}`}
                       onChange={e => handleStockChange(product.id, e.target.value)}
                       className="w-20 border border-gray-200 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <button onClick={() => handleToggleActive(product.id)} aria-pressed={!!product.active}

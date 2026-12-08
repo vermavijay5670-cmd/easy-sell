@@ -124,7 +124,8 @@ All the database files are in the project folder. For **each file below, in this
 | 7 | `supabase-migration-customer-cancel.sql` | Lets customers cancel their own pending orders |
 | 8 | `supabase-migration-grants.sql` | **Required on new Supabase projects.** Lets the website reach the tables (see the note below) |
 | 9 | `supabase-migration-hardening.sql` | Abuse limits (per phone / per hour), field size limits, throttled order tracking, hides inactive products |
-| 10 | `supabase-migration-telegram.sql` | Telegram alerts. **Do this one later, in step 9 below.** |
+| 10 | `supabase-migration-variants.sql` | Product options (size, thickness...) with their own price and stock. Run after file 9 |
+| 11 | `supabase-migration-telegram.sql` | Telegram alerts. **Do this one later, in step 9 below.** |
 
 Notes:
 - **Do not skip file 8.** Newer Supabase projects do not give tables created in the SQL Editor to the website automatically. Without it, every request fails with "permission denied": admin login says "does not have admin access" and orders say "Could not place your order", even though the data looks correct in Supabase.
@@ -318,6 +319,8 @@ Then re-run in the Supabase SQL Editor any `supabase-migration-*.sql` file that 
 An extra database-level test for developers is described in `tests/README.md`.
 
 ---
+
+**Product options (size, thickness, grade).** In Admin → Manage Products, the Add / Edit form has an **Options** section. Each option has a name, its own price and its own stock (for example 2 mm / ₹100 / 5 and 3 mm / ₹150 / 3). The product's price and stock boxes then fill in by themselves: the shop shows "From" the lowest option price, and the stock is the total of all options. On the product page the customer picks one option (sold-out ones are greyed out), the price follows the choice, and the cart, checkout, order history, admin orders and printed slip all show the chosen option. The cart treats each option as its own line. The database takes the price from the option and reduces that option's stock, and a cancelled order gives the stock back to the same option. Leave Options empty for a normal single-price product. On a project that is already running, run `supabase-migration-variants.sql` once in the SQL Editor (after the hardening file) before saving a product with options; until then saving shows an error that names this file.
 
 **Product photos, video link and Hindi names.** In Admin → Manage Products, each product can have up to 4 photos (the first one is the main photo on the shop cards), an optional video or photo link (YouTube, Vimeo, a direct .mp4 or an image link, shown on the product page), and an optional Hindi name and description. On a project that is already running, run `supabase-migration-product-media.sql` once in the SQL Editor first (new projects get the columns automatically). Until you run it, saving a product shows an error that names this file.
 

@@ -46,9 +46,9 @@ export default function OrderConfirmation() {
         <div className="text-left mb-6">
           <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('Items Ordered')}</h3>
           <div className="space-y-2">
-            {items?.map(item => (
-              <div key={item.id} className="flex justify-between text-sm text-gray-600">
-                <span>{item.name} <span className="text-gray-400">{t('x{quantity}', { quantity: item.quantity })}</span></span>
+            {items?.map((item, i) => (
+              <div key={`${item.id}-${item.variant_id ?? item.variantId ?? i}`} className="flex justify-between text-sm text-gray-600">
+                <span>{item.name}{item.variant ? ` · ${item.variant}` : ''} <span className="text-gray-400">{t('x{quantity}', { quantity: item.quantity })}</span></span>
                 <span>₹{(item.price * item.quantity).toFixed(2)}</span>
               </div>
             ))}

@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import { products as localProducts } from '../data/products'
 import { photosOf } from '../lib/media'
+import { normalizeVariants } from '../lib/variants'
 
 const ProductsContext = createContext()
 
@@ -16,6 +17,7 @@ const normalize = (p) => {
   description_hi: p.description_hi || '',
   price: Number(p.price),
   stock: Number(p.stock ?? 0),
+  variants: normalizeVariants(p.variants),
   description: p.description || '',
   badge: p.badge || null,
   }

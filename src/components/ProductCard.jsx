@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext'
 import toast from 'react-hot-toast'
 import { useLang } from '../context/LanguageContext'
 import FavouriteButton from './FavouriteButton'
+import { hasVariants, priceRange, keyOf } from '../lib/variants'
 
 // SVG thumbnail showing punched-hole pattern
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
@@ -36,7 +37,10 @@ const badgeColors = {
 export default function ProductCard({ product }) {
   const { t, localize } = useLang()
   const { cart, addToCart, updateQuantity } = useCart()
-  const cartItem = cart.find(item => item.id === product.id)
+  const withOptions = hasVariants(product)
+  const range = priceRange(product)
+  // products with options are added from their page, where the customer picks one
+  const cartItem = withOptions ? undefined : cart.find(item => keyOf(item) === product.id)
   const inCart = !!cartItem
   const outOfStock = product.stock === 0
 
@@ -87,12 +91,22 @@ export default function ProductCard({ product }) {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mt-auto pt-3">
-          <span className="text-amber-600 font-bold text-base">₹{product.price.toLocaleString()}</span>
+          <span className="text-amber-600 font-bold text-base">
+            {withOptions && range.varies && <span className="text-xs font-medium text-slate-400 mr-1">{t('From')}</span>}
+            ₹{range.min.toLocaleString()}
+          </span>
 
           {outOfStock ? (
             <button disabled className="text-xs bg-slate-100 text-slate-400 px-3 py-1.5 rounded-lg cursor-not-allowed">
               {t('Unavailable')}
             </button>
+          ) : withOptions ? (
+            <Link
+              to={`/products/${product.id}`}
+              className="flex items-center gap-1 bg-slate-800 hover:bg-amber-500 hover:text-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+            >
+              {t('{n} options', { n: product.variants.length })}
+            </Link>
           ) : inCart ? (
             <div className="flex items-center gap-1">
               <button

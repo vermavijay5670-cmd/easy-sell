@@ -320,4 +320,10 @@ export const hi = {
   "Welcome! Log in to see your orders and save your details.": "स्वागत है! अपने ऑर्डर देखने और जानकारी सेव करने के लिए लॉगिन करें।",
   "No products in this category yet": "इस श्रेणी में अभी कोई प्रोडक्ट नहीं",
   "₹{price} each": "₹{price} प्रति नग",
+  "From": "से शुरू",
+  "{n} options": "{n} विकल्प",
+  "Please choose an option": "कृपया एक विकल्प चुनें",
+  "Options": "विकल्प",
+  "Choose an option": "एक विकल्प चुनें",
+  "Sold out": "स्टॉक खत्म",
 }

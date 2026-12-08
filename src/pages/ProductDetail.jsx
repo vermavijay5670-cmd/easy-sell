@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useProducts } from '../context/ProductsContext'
 import { useCart } from '../context/CartContext'
@@ -10,6 +11,7 @@ import { useSettings } from '../context/SettingsContext'
 import { useSeo } from '../lib/useSeo'
 import { productJsonLd, absoluteUrl } from '../lib/seoShared'
 import { photosOf } from '../lib/media'
+import { hasVariants, defaultVariant, cartKey, keyOf, priceRange } from '../lib/variants'
 
 const highlights = [
   { icon: <Ruler className="w-4 h-4" />, text: 'CNC precision-punched' },
@@ -32,7 +34,13 @@ export default function ProductDetail() {
     jsonLd: productJsonLd({ site: window.location.origin, product, shopName }),
   } : { title: 'Product not found', noindex: true })
   const { cart, addToCart, updateQuantity } = useCart()
-  const cartItem = cart.find(item => item.id === product?.id)
+  const [pickedId, setPickedId] = useState(null)
+  const withOptions = hasVariants(product)
+  // the chosen option (first one that is in stock until the customer picks)
+  const variant = withOptions ? (product.variants.find(v => v.id === pickedId) || defaultVariant(product)) : undefined
+  const price = variant ? variant.price : product?.price
+  const stock = variant ? variant.stock : product?.stock
+  const cartItem = product ? cart.find(item => keyOf(item) === cartKey(product.id, variant?.id)) : undefined
 
   if (loading) {
     return (
@@ -53,7 +61,7 @@ export default function ProductDetail() {
   }
 
   const handleAdd = () => {
-    addToCart(product)
+    addToCart(product, variant)
     toast.success(t('{name} added to cart!', { name: localize(product, 'name') }), { icon: '🛒' })
   }
 
@@ -102,16 +110,47 @@ export default function ProductDetail() {
 
             {/* Price */}
             <div className="flex items-center gap-3 mb-6">
-              <span className="text-3xl font-bold text-amber-600">₹{product.price.toLocaleString()}</span>
-              {product.stock > 0 && product.stock < 10 && (
+              <span className="text-3xl font-bold text-amber-600">₹{price.toLocaleString()}</span>
+              {stock > 0 && stock < 10 && (
                 <span className="text-xs text-red-600 bg-red-50 border border-red-100 px-2 py-0.5 rounded-full font-semibold">
-                  {t('Only {stock} left!', { stock: product.stock })}
+                  {t('Only {stock} left!', { stock })}
                 </span>
               )}
             </div>
 
+            {/* Options chosen by the admin (thickness, size, ...) */}
+            {withOptions && (
+              <div className="mb-6" role="radiogroup" aria-label={t('Options')}>
+                <p className="text-sm font-medium text-slate-700 mb-2">
+                  {t('Choose an option')}
+                  {priceRange(product).varies && <span className="text-slate-400 font-normal"> · ₹{priceRange(product).min.toLocaleString()} – ₹{priceRange(product).max.toLocaleString()}</span>}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {product.variants.map(v => {
+                    const selected = v.id === variant.id
+                    const sold = v.stock < 1
+                    return (
+                      <button
+                        key={v.id} type="button" role="radio" aria-checked={selected} disabled={sold}
+                        onClick={() => setPickedId(v.id)}
+                        className={`px-3.5 py-2 rounded-xl border text-sm text-left transition-colors ${
+                          selected ? 'border-amber-500 bg-amber-50 text-slate-900 ring-2 ring-amber-400'
+                          : sold ? 'border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed line-through'
+                          : 'border-slate-300 bg-white text-slate-700 hover:border-amber-400'}`}
+                      >
+                        <span className="font-semibold">{v.label}</span>
+                        <span className={`block text-xs ${sold ? 'text-slate-300' : 'text-slate-500'}`}>
+                          {sold ? t('Sold out') : `₹${v.price.toLocaleString()}`}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Stock indicator */}
-            {product.stock > 0 && (
+            {stock > 0 && (
               <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 mb-5">
                 <CheckCircle className="w-3.5 h-3.5" />
                 {t('In stock — ready to ship')}
@@ -119,7 +158,7 @@ export default function ProductDetail() {
             )}
 
             {/* Add to Cart */}
-            {product.stock === 0 ? (
+            {stock === 0 ? (
               <button disabled className="w-full bg-slate-100 text-slate-400 py-3.5 rounded-xl font-semibold cursor-not-allowed">
                 {t('Out of Stock')}
               </button>
@@ -127,7 +166,7 @@ export default function ProductDetail() {
               <div className="flex items-center gap-4">
                 <button
                   aria-label={t('Decrease quantity of {name}', { name: localize(product, 'name') })}
-                  onClick={() => updateQuantity(product.id, cartItem.quantity - 1)}
+                  onClick={() => updateQuantity(keyOf(cartItem), cartItem.quantity - 1)}
                   className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition-colors"
                 >
                   <Minus className="w-4 h-4" />
@@ -135,7 +174,7 @@ export default function ProductDetail() {
                 <span className="text-2xl font-bold w-8 text-center text-slate-800">{cartItem.quantity}</span>
                 <button
                   aria-label={t('Increase quantity of {name}', { name: localize(product, 'name') })}
-                  onClick={() => updateQuantity(product.id, cartItem.quantity + 1)}
+                  onClick={() => updateQuantity(keyOf(cartItem), cartItem.quantity + 1)}
                   className="w-11 h-11 rounded-xl bg-amber-500 hover:bg-amber-400 flex items-center justify-center text-slate-900 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
