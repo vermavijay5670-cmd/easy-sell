@@ -27,6 +27,16 @@ DROP POLICY IF EXISTS "Anyone can place an order" ON orders;
 DROP POLICY IF EXISTS "Admin can view all orders" ON orders;
 
 -- 2. Order abuse limits (same function as order-safety, plus the new checks)
+-- Databases that already have product options keep the newer, option-aware version of this function
+-- (from supabase-migration-variants.sql). Without this guard, running this file again would put the old version back
+-- and orders for options would be priced and counted wrongly.
+DO $do$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'products' AND column_name = 'variants') THEN
+    RAISE NOTICE 'public.prepare_order() left unchanged: this database already has product options.';
+  ELSE
+    EXECUTE $fn$
 CREATE OR REPLACE FUNCTION public.prepare_order()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -98,6 +108,9 @@ BEGIN
   NEW.stock_reserved := true;
   RETURN NEW;
 END $$;
+    $fn$;
+  END IF;
+END $do$;
 
 CREATE INDEX IF NOT EXISTS orders_phone_pending_idx
   ON orders ((right(regexp_replace(phone, '\D', '', 'g'), 10))) WHERE status = 'pending';

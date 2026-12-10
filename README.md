@@ -124,12 +124,12 @@ All the database files are in the project folder. For **each file below, in this
 | 7 | `supabase-migration-customer-cancel.sql` | Lets customers cancel their own pending orders |
 | 8 | `supabase-migration-grants.sql` | **Required on new Supabase projects.** Lets the website reach the tables (see the note below) |
 | 9 | `supabase-migration-hardening.sql` | Abuse limits (per phone / per hour), field size limits, throttled order tracking, hides inactive products |
-| 10 | `supabase-migration-variants.sql` | Product options (size, thickness...) with their own price and stock. Run after file 9 |
+| 10 | `supabase-migration-variants.sql` | Product options (single piece, bundle of 50 ...) with their own price and a "bundle of" number; all options draw from the product's one stock. Run after file 9 |
 | 11 | `supabase-migration-telegram.sql` | Telegram alerts. **Do this one later, in step 9 below.** |
 
 Notes:
 - **Do not skip file 8.** Newer Supabase projects do not give tables created in the SQL Editor to the website automatically. Without it, every request fails with "permission denied": admin login says "does not have admin access" and orders say "Could not place your order", even though the data looks correct in Supabase.
-- Every file is safe to run again. Running one twice never deletes data.
+- Every file is safe to run again. Running one twice never deletes data. Once file 10 has been run, files 3 and 9 no longer replace the order and stock functions, so running them again can never switch off option pricing.
 - If a file says something "already exists", that's fine.
 - Run them in the order shown. File 9 stops with a clear message if files 2 or 3 haven't been run.
 - After you update the project in the future, re-run the files that changed (see [Updating the website later](#updating-the-website-later)).

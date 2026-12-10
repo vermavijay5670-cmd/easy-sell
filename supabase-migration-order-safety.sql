@@ -15,6 +15,16 @@
 
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS stock_reserved BOOLEAN NOT NULL DEFAULT false;
 
+-- Databases that already have product options keep the newer, option-aware version of this function
+-- (from supabase-migration-variants.sql). Without this guard, running this file again would put the old version back
+-- and orders for options would be priced and counted wrongly.
+DO $do$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'products' AND column_name = 'variants') THEN
+    RAISE NOTICE 'public.prepare_order() left unchanged: this database already has product options.';
+  ELSE
+    EXECUTE $fn$
 CREATE OR REPLACE FUNCTION public.prepare_order()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -72,12 +82,25 @@ BEGIN
   NEW.stock_reserved := true;
   RETURN NEW;
 END $$;
+    $fn$;
+  END IF;
+END $do$;
 
 DROP TRIGGER IF EXISTS orders_prepare ON orders;
 CREATE TRIGGER orders_prepare BEFORE INSERT ON orders
   FOR EACH ROW EXECUTE FUNCTION public.prepare_order();
 
 -- Give stock back on cancel / take it again on re-open (only for orders that reserved stock)
+-- Databases that already have product options keep the newer, option-aware version of this function
+-- (from supabase-migration-variants.sql). Without this guard, running this file again would put the old version back
+-- and orders for options would be priced and counted wrongly.
+DO $do$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'products' AND column_name = 'variants') THEN
+    RAISE NOTICE 'public.adjust_stock_on_status() left unchanged: this database already has product options.';
+  ELSE
+    EXECUTE $fn$
 CREATE OR REPLACE FUNCTION public.adjust_stock_on_status()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE r RECORD;
@@ -103,6 +126,9 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+    $fn$;
+  END IF;
+END $do$;
 
 DROP TRIGGER IF EXISTS orders_stock_upd ON orders;
 CREATE TRIGGER orders_stock_upd BEFORE UPDATE ON orders
