@@ -331,14 +331,17 @@ An extra database-level test for developers is described in `tests/README.md`.
 ## Search engines and link previews (SEO)
 
 What is already set up, with nothing to configure:
-- Every page has its own title and description, a canonical link and link-preview tags. Cart, checkout, login, my orders, track order, admin and the "page not found" page are marked `noindex`, so they never show up in Google.
+- Every page has its own title and description, a canonical link and link-preview tags. Cart, checkout, login, account, favourites, categories, my orders, track order, admin and the "page not found" page are marked `noindex`, so they never show up in Google. On Vercel the same pages are also sent with an `X-Robots-Tag: noindex` header (see `vercel.json`); when you add a new private page, add it to that list too.
+- A category page (`/products?category=...`) has its own title, heading and canonical link. An address with a category the shop does not have counts as the full product list.
+- A product without a description gets one made from its name and price, so products never share the same description. A written description is still better (step 5 below).
 - The home page carries structured data about the shop (name, phone, e-mail, address, social links) and every product page carries product data (name, photo, price in INR, in stock or out of stock) that Google can show as rich results.
-- `/sitemap.xml` is created on the fly from your products and categories, and `/robots.txt` keeps private pages out and points to the sitemap. Both only work on Vercel (they live in the `api/` folder) and need the two `VITE_SUPABASE_` variables set in the Vercel project, which you already have.
+- `/sitemap.xml` is created on the fly from your products and categories, and `/robots.txt` points search engines to the sitemap. Both only work on Vercel (they live in the `api/` folder) and need the two `VITE_SUPABASE_` variables set in the Vercel project, which you already have.
+- Do not add a `public/robots.txt` file: Vercel would serve that file instead of the `api/robots.js` route, and the sitemap line would disappear. Private pages are deliberately not listed in robots.txt, because a page that is blocked there cannot show its `noindex` to Google.
 - When someone shares a product link on WhatsApp, Facebook, Telegram or X, the preview shows that product's own name, photo and price, because those apps are sent to `api/product-meta.js`.
 
 Steps for you:
 1. After the site is live, open [Google Search Console](https://search.google.com/search-console), add your website, and under *Sitemaps* submit `sitemap.xml`. Do the same in Bing Webmaster Tools if you like.
-2. Optional: in Vercel → Settings → Environment Variables add `VITE_SITE_URL` with your main address (for example `https://www.yourshop.in`) and redeploy. It is used for the preview picture and the sitemap. If you skip it, Vercel's own production address is used.
+2. Recommended: in Vercel → Settings → Environment Variables add `VITE_SITE_URL` with your main address (for example `https://www.yourshop.in`, without a `/` at the end) and redeploy. Canonical links, link previews, structured data, robots.txt and the sitemap then all use this one address, so a second domain or the `*.vercel.app` address is not indexed as a copy of your shop. If you skip it, each page uses the address it was opened on.
 3. Replace `public/og-image.png` (1200 × 630 pixels) with your own picture. It is the preview shown when the home page is shared.
 4. If you rename the shop, also change the name in `index.html` (title, `og:title`, `og:site_name`) and in `vite.config.js` (`manifest`). The shop name inside the pages follows Admin → Shop Settings by itself.
 5. Write a real description for each product in Admin → Manage Products. It becomes the text Google shows under the title.

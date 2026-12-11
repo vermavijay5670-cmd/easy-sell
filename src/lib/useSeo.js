@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useSettings } from '../context/SettingsContext'
 import { useLang } from '../context/LanguageContext'
 import { clip } from './seoShared'
+import { siteOrigin } from './siteOrigin'
 
 // Sets the page title, description, canonical link, robots, link-preview tags and structured data
 // for the page that calls it. Every page calls this once, so no page keeps the previous page's tags.
@@ -45,7 +46,7 @@ export function useSeo({ title, absoluteTitle, description, path, image, type = 
   const jsonKey = jsonLd ? JSON.stringify(jsonLd) : ''
 
   useEffect(() => {
-    const origin = window.location.origin
+    const origin = siteOrigin()
     const pagePath = path ?? window.location.pathname
     const url = origin + pagePath
     const fullTitle = absoluteTitle || (title ? `${clip(t(title), 60)} | ${shopName}` : shopName)

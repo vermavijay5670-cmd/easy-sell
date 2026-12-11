@@ -34,6 +34,16 @@ export function firstLine(text) {
   return String(text ?? '').split('\n')[0].trim()
 }
 
+export function formatInr(value) {
+  return `₹${Number(value).toLocaleString('en-IN')}`
+}
+
+// Description for a product that has none of its own. Without it every such product would repeat the
+// shop's general text, and search engines treat repeated descriptions as duplicates.
+export function productFallbackDescription({ name, price, shopName }) {
+  return `${name}. Price ${formatInr(price)}. Order online from ${shopName || DEFAULT_SHOP}.`
+}
+
 export function productJsonLd({ site, product, shopName }) {
   const images = (Array.isArray(product.images) && product.images.length ? product.images : [product.image])
     .filter(Boolean).map(u => absoluteUrl(site, u))

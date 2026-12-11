@@ -1,4 +1,4 @@
-import { clip, escapeHtml, jsonLdString, productJsonLd, absoluteUrl } from '../src/lib/seoShared.js'
+import { clip, escapeHtml, jsonLdString, productJsonLd, absoluteUrl, formatInr, productFallbackDescription } from '../src/lib/seoShared.js'
 import { siteUrl, supabaseGet, shopInfo } from './_shared.js'
 
 // Link previews (WhatsApp, Facebook, Telegram, X ...) do not run the website's JavaScript, so a shared
@@ -23,8 +23,8 @@ export default async function handler(req, res) {
   const { shopName } = await shopInfo()
   const url = `${site}/products/${product.id}`
   const title = `${product.name} | ${shopName}`
-  const price = `₹${Number(product.price).toLocaleString('en-IN')}`
-  const description = clip(product.description || `${product.name}. Price ${price}. Order online from ${shopName}.`, 160)
+  const price = formatInr(product.price)
+  const description = clip(product.description || productFallbackDescription({ name: product.name, price: product.price, shopName }), 160)
   const image = absoluteUrl(site, (Array.isArray(product.images) && product.images[0]) || product.image) || `${site}/og-image.png`
 
   const html = `<!doctype html>

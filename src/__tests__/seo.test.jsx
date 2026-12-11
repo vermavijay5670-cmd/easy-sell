@@ -1,20 +1,51 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, cleanup } from '@testing-library/react'
+import { render, cleanup, screen } from '@testing-library/react'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import fs from 'node:fs'
+import path from 'node:path'
 import { useSeo } from '../lib/useSeo'
-import { clip, escapeHtml, jsonLdString, absoluteUrl, productJsonLd, organizationJsonLd, firstLine } from '../lib/seoShared'
+import { siteOrigin } from '../lib/siteOrigin'
+import { clip, escapeHtml, jsonLdString, absoluteUrl, productJsonLd, organizationJsonLd, firstLine, productFallbackDescription } from '../lib/seoShared'
 import sitemap from '../../api/sitemap.js'
 import robots from '../../api/robots.js'
 import productMeta from '../../api/product-meta.js'
+import ProductDetail from '../pages/ProductDetail'
+import Products from '../pages/Products'
 
+let productsState
 vi.mock('../context/SettingsContext', () => ({
-  useSettings: () => ({ shopName: 'Test Shop', settings: { shop_name: 'Test Shop', hero_subtitle: 'Metal plates for every job.' } }),
+  useSettings: () => ({
+    shopName: 'Test Shop',
+    settings: { shop_name: 'Test Shop', hero_subtitle: 'Metal plates for every job.' },
+    categories: [{ id: 'all', name: 'All', icon: '' }, { id: 'mild-steel', name: 'Mild Steel', icon: '' }],
+  }),
 }))
+vi.mock('../context/ProductsContext', () => ({ useProducts: () => productsState }))
+vi.mock('../context/CartContext', () => ({ useCart: () => ({ cart: [], addToCart: () => {}, updateQuantity: () => {} }) }))
+vi.mock('../components/ProductGallery', () => ({ default: () => null }))
+vi.mock('../components/FavouriteButton', () => ({ default: () => null }))
 
 const meta = (sel) => document.head.querySelector(sel)?.getAttribute('content') ?? null
+const canonical = () => document.head.querySelector('link[rel=canonical]')?.getAttribute('href') ?? null
 
 function Page(props) { useSeo(props); return null }
 
-afterEach(() => { cleanup(); document.head.querySelectorAll('meta[name=robots],meta[name=description],link[rel=canonical],#seo-jsonld').forEach(n => n.remove()) })
+const SAMPLE = { id: 5, name: 'Sample Plate', description: '', category: 'mild-steel', unit: '1 pc', price: 1850, stock: 3, image: null, images: [], variants: [] }
+const at = (url) => (
+  <MemoryRouter initialEntries={[url]}>
+    <Routes>
+      <Route path="/products" element={<Products />} />
+      <Route path="/products/:id" element={<ProductDetail />} />
+    </Routes>
+  </MemoryRouter>
+)
+
+beforeEach(() => { productsState = { products: [SAMPLE], loading: false } })
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+  document.head.querySelectorAll('meta[name=robots],meta[name=description],link[rel=canonical],#seo-jsonld').forEach(n => n.remove())
+})
 
 describe('page tags (useSeo)', () => {
   it('sets title, description, canonical, link-preview tags and structured data', () => {
@@ -48,6 +79,63 @@ describe('page tags (useSeo)', () => {
     render(<Page absoluteTitle="Test Shop - Precision Plates" />)
     expect(document.title).toBe('Test Shop - Precision Plates')
   })
+
+  it('points canonical and link-preview addresses to VITE_SITE_URL when it is set', () => {
+    expect(siteOrigin()).toBe(window.location.origin)
+    vi.stubEnv('VITE_SITE_URL', 'https://www.myshop.in/')
+    expect(siteOrigin()).toBe('https://www.myshop.in')
+    render(<Page title="Products" path="/products" />)
+    expect(canonical()).toBe('https://www.myshop.in/products')
+    expect(meta('meta[property="og:url"]')).toBe('https://www.myshop.in/products')
+    expect(meta('meta[property="og:image"]')).toBe('https://www.myshop.in/og-image.png')
+  })
+
+  it('ignores a VITE_SITE_URL that is not a web address', () => {
+    vi.stubEnv('VITE_SITE_URL', 'myshop.in')
+    expect(siteOrigin()).toBe(window.location.origin)
+  })
+})
+
+describe('product page', () => {
+  it('says nothing about the product while the database is still loading', () => {
+    productsState = { products: [SAMPLE], loading: true }
+    render(at('/products/5'))
+    expect(meta('meta[name=robots]')).toBeNull()
+    expect(document.title).not.toContain('Product not found')
+    expect(document.title).not.toContain('Sample Plate')
+    expect(document.getElementById('seo-jsonld')).toBeNull()
+  })
+
+  it('is noindex only once the product is known to be missing', () => {
+    productsState = { products: [], loading: false }
+    render(at('/products/5'))
+    expect(meta('meta[name=robots]')).toBe('noindex, nofollow')
+    expect(canonical()).toBeNull()
+  })
+
+  it('has its own tags, and its own description when the admin wrote none', () => {
+    render(at('/products/5'))
+    expect(document.title).toBe('Sample Plate | Test Shop')
+    expect(canonical()).toBe(`${window.location.origin}/products/5`)
+    expect(meta('meta[name=description]')).toBe('Sample Plate. Price ₹1,850. Order online from Test Shop.')
+    expect(JSON.parse(document.getElementById('seo-jsonld').textContent)['@type']).toBe('Product')
+  })
+})
+
+describe('product list', () => {
+  it('gives a real category its own address, title and heading', () => {
+    render(at('/products?category=mild-steel'))
+    expect(canonical()).toBe(`${window.location.origin}/products?category=mild-steel`)
+    expect(document.title).toBe('Mild Steel | Test Shop')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mild Steel')
+  })
+
+  it('treats an unknown category as the full list', () => {
+    render(at('/products?category=does-not-exist'))
+    expect(canonical()).toBe(`${window.location.origin}/products`)
+    expect(document.title).toBe('Products | Test Shop')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Punched Plate Catalogue')
+  })
 })
 
 describe('helpers', () => {
@@ -70,6 +158,7 @@ describe('helpers', () => {
     const org = o['@graph'][0]
     expect(org.sameAs).toEqual(['https://facebook.com/myshop'])
     expect(org.address.streetAddress).toBe('Line 1, Patna')
+    expect(productFallbackDescription({ name: 'Plate', price: 125000, shopName: 'S' })).toBe('Plate. Price ₹1,25,000. Order online from S.')
   })
 })
 
@@ -107,16 +196,39 @@ describe('server routes', () => {
     const res = fakeRes(); await sitemap(req(), res)
     expect(res.statusCode).toBe(200)
     expect(res.body).toContain('https://shop.example.in/products</loc>')
+    expect(res.headers['Cache-Control']).toBe('no-store')
   })
 
-  it('robots keeps private pages out and points to the sitemap', () => {
+  it('sitemap is kept for a while only when the database answered', async () => {
+    stubDb({ 'rest/v1/products': [] })
+    const res = fakeRes(); await sitemap(req(), res)
+    expect(res.headers['Cache-Control']).toContain('s-maxage=3600')
+  })
+
+  it('robots lets search engines read the pages and points to the sitemap', () => {
     const res = fakeRes(); robots(req(), res)
-    expect(res.body).toContain('Disallow: /admin')
-    expect(res.body).toContain('Disallow: /checkout')
+    expect(res.body).toContain('Allow: /')
+    expect(res.body).toContain('Disallow: /api/')
+    // a blocked page cannot show its noindex, so the private pages must not be blocked here
+    for (const p of ['/admin', '/cart', '/checkout', '/login', '/account']) expect(res.body).not.toContain(`Disallow: ${p}`)
     expect(res.body).toContain('Sitemap: https://shop.example.in/sitemap.xml')
     process.env.VITE_SITE_URL = 'https://myshop.in/'
     const r2 = fakeRes(); robots(req(), r2)
     expect(r2.body).toContain('Sitemap: https://myshop.in/sitemap.xml')
+  })
+
+  it('every private page is sent with a noindex header', () => {
+    const { headers } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../vercel.json'), 'utf8'))
+    const noindex = headers.filter(h => h.headers.some(x => x.key === 'X-Robots-Tag' && x.value.includes('noindex'))).map(h => h.source)
+    const customer = noindex.find(s => s.startsWith('/:page('))
+    const listed = customer.slice('/:page('.length, -1).split('|')
+    for (const p of ['account', 'cart', 'categories', 'checkout', 'favourites', 'login', 'my-orders', 'order-confirmation', 'reset-password', 'track']) {
+      expect(listed).toContain(p)
+    }
+    expect(noindex).toContain('/admin')
+    expect(noindex).toContain('/admin/(.*)')
+    // the pages meant for Google must never be in that list
+    expect(listed).not.toContain('products')
   })
 
   it('product preview page has the product title, price, picture and safe text', async () => {

@@ -57,6 +57,15 @@
       ]
     },
     {
+      "source": "/:page(account|cart|categories|checkout|favourites|login|my-orders|order-confirmation|reset-password|track)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/admin",
       "headers": [
         {

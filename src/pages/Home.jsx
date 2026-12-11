@@ -6,6 +6,7 @@ import ProductCard from '../components/ProductCard'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
 import { firstLine, organizationJsonLd } from '../lib/seoShared'
+import { siteOrigin } from '../lib/siteOrigin'
 
 // SVG punched-plate pattern for hero background
 function PunchedPattern() {
@@ -37,7 +38,7 @@ export default function Home() {
   useSeo({
     absoluteTitle: `${shopName} - ${firstLine(t(settings.hero_title))}`,
     path: '/',
-    jsonLd: organizationJsonLd({ site: typeof window === 'undefined' ? '' : window.location.origin, settings, shopName }),
+    jsonLd: organizationJsonLd({ site: siteOrigin(), settings, shopName }),
   })
   const [heroTop, ...heroRest] = t(settings.hero_title).split('\n')
   const testimonials = settings.testimonials || []

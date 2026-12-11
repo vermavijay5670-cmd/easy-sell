@@ -4,7 +4,8 @@ import { siteUrl, supabaseGet } from './_shared.js'
 // /sitemap.xml: the public pages, every active product and every category that has products
 export default async function handler(req, res) {
   const site = siteUrl(req)
-  const products = (await supabaseGet('products?select=id,category,updated_at&active=not.is.false&order=id.asc&limit=1000')) || []
+  const rows = await supabaseGet('products?select=id,category,updated_at&active=not.is.false&order=id.asc&limit=1000')
+  const products = Array.isArray(rows) ? rows : []
 
   const urls = [
     { loc: `${site}/`, priority: '1.0' },
@@ -19,6 +20,7 @@ export default async function handler(req, res) {
 
   res.statusCode = 200
   res.setHeader('Content-Type', 'application/xml; charset=utf-8')
-  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400')
+  // when the database could not be read the list has no products: do not keep that short list for an hour
+  res.setHeader('Cache-Control', Array.isArray(rows) ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store')
   res.end(xml)
 }

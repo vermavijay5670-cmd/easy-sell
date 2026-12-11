@@ -9,7 +9,8 @@ import FavouriteButton from '../components/FavouriteButton'
 import { useLang } from '../context/LanguageContext'
 import { useSettings } from '../context/SettingsContext'
 import { useSeo } from '../lib/useSeo'
-import { productJsonLd, absoluteUrl } from '../lib/seoShared'
+import { productJsonLd, absoluteUrl, productFallbackDescription } from '../lib/seoShared'
+import { siteOrigin } from '../lib/siteOrigin'
 import { photosOf } from '../lib/media'
 import { hasVariants, defaultVariant, cartKey, keyOf, priceRange, bundleOf, optionAvailable } from '../lib/variants'
 
@@ -25,13 +26,18 @@ export default function ProductDetail() {
   const { products, loading } = useProducts()
   const product = products.find(p => p.id === Number(id))
   const { shopName } = useSettings()
-  useSeo(product ? {
+  const site = siteOrigin()
+  // Until the database has answered, the list still holds the built-in sample products, so nothing can be
+  // said about this product yet. Saying "not found" + noindex here would tell a search engine that reads
+  // the page at that moment to drop a product that does exist.
+  useSeo(loading ? {} : product ? {
     title: localize(product, 'name'),
-    description: localize(product, 'description') || undefined,
-    image: absoluteUrl(window.location.origin, photosOf(product)[0]) || undefined,
+    description: localize(product, 'description')
+      || productFallbackDescription({ name: localize(product, 'name'), price: product.price, shopName }),
+    image: absoluteUrl(site, photosOf(product)[0]) || undefined,
     path: `/products/${product.id}`,
     type: 'product',
-    jsonLd: productJsonLd({ site: window.location.origin, product, shopName }),
+    jsonLd: productJsonLd({ site, product, shopName }),
   } : { title: 'Product not found', noindex: true })
   const { cart, addToCart, updateQuantity } = useCart()
   const [pickedId, setPickedId] = useState(null)
