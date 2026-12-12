@@ -1,5 +1,6 @@
 import { useSettings } from '../context/SettingsContext'
-import { Phone, Mail, MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Phone, Mail, MapPin, Truck } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { InstagramIcon, FacebookIcon, WhatsAppIcon } from './BrandIcons'
 import { socialUrl, whatsappUrl, telUrl } from '../lib/contactLinks'
@@ -76,6 +77,9 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="border-t border-slate-800 mt-12 pt-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
           <span>{t('© {YEAR} {shopName}. All rights reserved.', { YEAR, shopName })}</span>
+          <Link to="/delivery" className="inline-flex items-center gap-1.5 hover:text-amber-400 transition-colors">
+            <Truck className="w-3.5 h-3.5" /> {t('Delivery Login')}
+          </Link>
           <span>{t('Precision Punched Plates — Industrial Supply')}</span>
         </div>
       </div>

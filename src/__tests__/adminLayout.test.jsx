@@ -18,6 +18,7 @@ const setup = (path = '/admin/orders') => render(
         <Route path="/admin/dashboard" element={<p>dashboard page</p>} />
         <Route path="/admin/orders" element={<p>orders page</p>} />
         <Route path="/admin/products" element={<p>products page</p>} />
+        <Route path="/admin/delivery" element={<p>delivery page</p>} />
         <Route path="/admin/settings" element={<p>settings page</p>} />
       </Route>
     </Routes>
@@ -27,12 +28,12 @@ const setup = (path = '/admin/orders') => render(
 afterEach(() => { cleanup(); localStorage.clear(); adminLogout.mockClear() })
 
 describe('admin layout', () => {
-  it('shows the four sections in the desktop sidebar and the phone tab bar', () => {
+  it('shows the five sections in the desktop sidebar and the phone tab bar', () => {
     setup()
-    for (const label of ['Dashboard', 'Manage Orders', 'Manage Products', 'Shop Settings']) {
+    for (const label of ['Dashboard', 'Manage Orders', 'Manage Products', 'Delivery Agents', 'Shop Settings']) {
       expect(screen.getAllByRole('link', { name: label })[0].getAttribute('href')).toMatch(/^\/admin\//)
     }
-    for (const short of ['Dashboard', 'Orders', 'Products', 'Settings']) {
+    for (const short of ['Dashboard', 'Orders', 'Products', 'Delivery', 'Settings']) {
       expect(screen.getAllByRole('link', { name: short }).length).toBeGreaterThan(0)
     }
     expect(screen.getByText('orders page')).toBeTruthy()
@@ -43,6 +44,8 @@ describe('admin layout', () => {
     setup('/admin/dashboard')
     await user.click(screen.getAllByRole('link', { name: 'Manage Products' })[0])
     expect(screen.getByText('products page')).toBeTruthy()
+    await user.click(screen.getAllByRole('link', { name: 'Delivery Agents' })[0])
+    expect(screen.getByText('delivery page')).toBeTruthy()
   })
 
   it('logs out and returns to the admin login', async () => {

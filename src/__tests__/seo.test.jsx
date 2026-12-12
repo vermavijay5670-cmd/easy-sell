@@ -222,11 +222,12 @@ describe('server routes', () => {
     const noindex = headers.filter(h => h.headers.some(x => x.key === 'X-Robots-Tag' && x.value.includes('noindex'))).map(h => h.source)
     const customer = noindex.find(s => s.startsWith('/:page('))
     const listed = customer.slice('/:page('.length, -1).split('|')
-    for (const p of ['account', 'cart', 'categories', 'checkout', 'favourites', 'login', 'my-orders', 'order-confirmation', 'reset-password', 'track']) {
+    for (const p of ['account', 'cart', 'categories', 'checkout', 'favourites', 'login', 'my-orders', 'order-confirmation', 'reset-password', 'track', 'delivery']) {
       expect(listed).toContain(p)
     }
     expect(noindex).toContain('/admin')
     expect(noindex).toContain('/admin/(.*)')
+    expect(noindex).toContain('/delivery/(.*)')
     // the pages meant for Google must never be in that list
     expect(listed).not.toContain('products')
   })

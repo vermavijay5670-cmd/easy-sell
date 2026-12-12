@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, ShoppingBag, Package, Settings, ChevronLeft, ExternalLink, LogOut } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Package, Truck, Settings, ChevronLeft, ExternalLink, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { useSeo } from '../lib/useSeo'
@@ -12,6 +12,7 @@ export const ADMIN_NAV = [
   { to: '/admin/dashboard', label: 'Dashboard', short: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/orders', label: 'Manage Orders', short: 'Orders', icon: ShoppingBag },
   { to: '/admin/products', label: 'Manage Products', short: 'Products', icon: Package },
+  { to: '/admin/delivery', label: 'Delivery Agents', short: 'Delivery', icon: Truck },
   { to: '/admin/settings', label: 'Shop Settings', short: 'Settings', icon: Settings },
 ]
 

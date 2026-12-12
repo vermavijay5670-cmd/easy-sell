@@ -125,7 +125,8 @@ All the database files are in the project folder. For **each file below, in this
 | 8 | `supabase-migration-grants.sql` | **Required on new Supabase projects.** Lets the website reach the tables (see the note below) |
 | 9 | `supabase-migration-hardening.sql` | Abuse limits (per phone / per hour), field size limits, throttled order tracking, hides inactive products |
 | 10 | `supabase-migration-variants.sql` | Product options (single piece, bundle of 50 ...) with their own price and a "bundle of" number; all options draw from the product's one stock. Run after file 9 |
-| 11 | `supabase-migration-telegram.sql` | Telegram alerts. **Do this one later, in step 9 below.** |
+| 11 | `supabase-migration-delivery.sql` | Delivery agents: login, profile, assigned orders and delivery record (see "Delivery agents" below). Run after file 10 |
+| 12 | `supabase-migration-telegram.sql` | Telegram alerts. **Do this one later, in step 9 below.** |
 
 Notes:
 - **Do not skip file 8.** Newer Supabase projects do not give tables created in the SQL Editor to the website automatically. Without it, every request fails with "permission denied": admin login says "does not have admin access" and orders say "Could not place your order", even though the data looks correct in Supabase.
@@ -322,6 +323,8 @@ An extra database-level test for developers is described in `tests/README.md`.
 
 **Product options (single piece, bundle of 50, bundle of 100...).** In Admin → Manage Products, the Add / Edit form has an **Options** section. Each option has a name, its own price and a **Bundle of** number. The product keeps ONE stock, counted in single units, and every option draws from it: ordering one of an option takes its "bundle of" from the total (with 500 in stock, one order of a bundle of 50 leaves 450; leave "Bundle of" empty for a single unit). The product's Price box fills in by itself with the lowest option price, and the shop shows "From" that price. On the product page the customer picks one option (an option is greyed out when the stock left cannot cover one bundle of it), the price follows the choice, and the cart, checkout, order history, admin orders and printed slip all show the chosen option. The cart treats each option as its own line and makes sure all lines of a product together never use more than the stock. The database takes the price from the option and reduces the stock, and a cancelled order gives the units back. Leave Options empty for a normal single-price product. On a project that is already running, run `supabase-migration-variants.sql` once in the SQL Editor (after the hardening file) before saving a product with options; until then saving shows an error that names this file. If you ran an earlier version of that file, run it again: it converts the old options.
 
+**Delivery agents.** In Admin → **Delivery Agents** the owner adds an agent by choosing a User ID and a password (the Wand button makes a readable random one) and then hands both to the delivery person: a card with Copy and Send-on-WhatsApp buttons appears right after creating. The agent opens **Delivery Login** (link at the very bottom of the website, or `/delivery`), signs in, fills in his profile once (name, mobile number, address, vehicle number) and then sees only the orders assigned to him: customer, address, cash to collect, Call and Directions buttons, **Start delivery** and **Mark as delivered**. The owner assigns work on the same admin page: tick the confirmed orders under "Orders ready for delivery", choose an agent and press **Assign** (or **Take back**). Each agent card shows his details, how many deliveries he has done in total, how many orders he has to deliver now, his last login and his assigned orders. Reset password logs him out everywhere; Switch off blocks his login but keeps his record; an agent with orders on record cannot be deleted. Only orders that are **confirmed** or **out for delivery** can be assigned. The count of deliveries comes from the orders themselves, so it always matches the Orders page. Agents are not Supabase users and have no access to any table: they only reach the database through functions that check a private session token, passwords are stored hashed, and 8 wrong passwords lock that User ID for 15 minutes (resetting the password lifts it). Run `supabase-migration-delivery.sql` once (after file 10) before using the page; until then it shows a message that names this file.
+
 **Opening animation.** When someone opens the shop, the animated logo (`public/logo-intro.svg`) plays full screen on white for about 3.5 seconds while the shop loads behind it, then fades out. It plays once per session, so the installed app shows it on every launch but moving between pages does not. Tap anywhere, press Escape or use Skip to close it early. People whose phone is set to reduce motion see the finished logo for a moment instead. To change it, replace `public/logo-intro.svg` (keep the name) and, if the new animation is longer, change `INTRO_MS` in `src/components/IntroSplash.jsx`. Keep the white background in mind: the file has a transparent background and dark green lettering.
 
 **Product photos, video link and Hindi names.** In Admin → Manage Products, each product can have up to 4 photos (the first one is the main photo on the shop cards), an optional video or photo link (YouTube, Vimeo, a direct .mp4 or an image link, shown on the product page), and an optional Hindi name and description. On a project that is already running, run `supabase-migration-product-media.sql` once in the SQL Editor first (new projects get the columns automatically). Until you run it, saving a product shows an error that names this file.
@@ -418,6 +421,7 @@ To check that it works: open the deployed site in Chrome on Android; the install
 - Order limits (per customer, per phone number, per hour) and field size limits are enforced by the database (file 9). Turn on **Confirm email** (step 6) before going public.
 - The `app_secrets` table (Telegram webhook secret) is deliberately not granted to the website. Don't add grants for it.
 - Only users listed in the `admins` table can use the admin panel.
+- Delivery agents never get table access. The tables `delivery_agents`, `delivery_sessions` and `delivery_login_attempts` are deliberately not granted to the website; agents and the admin only use the `delivery_*` / `admin_*_delivery_*` functions from file 11. Don't add grants for these tables.
 - Use a strong password for the admin account. Anyone with it can see all customer details.
 
 ---
@@ -427,7 +431,8 @@ To check that it works: open the deployed site in Chrome on Android; the install
 ```
 src/
   pages/            Customer pages (Home, Products, Cart, Checkout, My Orders, ...)
-  pages/Admin/      Admin pages (Dashboard, Orders, Products, Settings, Login)
+  pages/Admin/      Admin pages (Dashboard, Orders, Products, Delivery Agents, Settings, Login)
+  pages/Delivery/   Delivery agent pages (login, profile + assigned orders)
   components/       Navbar, Footer, product cards, cart sidebar, ...
   context/          Shared state: cart, products, settings, customer and admin login
   lib/              Supabase connection, image resizing

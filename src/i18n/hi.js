@@ -30,6 +30,7 @@ export const hi = {
   "Close menu": "मेनू बंद करें",
   "Confirm Password": "पासवर्ड की पुष्टि करें",
   "Contact Us": "हमसे संपर्क करें",
+  "Delivery Login": "डिलीवरी लॉगिन",
   "Continue Shopping": "खरीदारी जारी रखें",
   "Continue Shopping 🛒": "खरीदारी जारी रखें 🛒",
   "Could not cancel the order": "ऑर्डर रद्द नहीं हो सका",

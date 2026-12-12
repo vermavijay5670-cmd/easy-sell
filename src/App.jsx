@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { SettingsProvider } from './context/SettingsContext'
 import { ProductsProvider } from './context/ProductsContext'
 import { CustomerAuthProvider } from './context/CustomerAuthContext'
+import { DeliveryAuthProvider } from './context/DeliveryAuthContext'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import CartSidebar from './components/CartSidebar'
@@ -33,6 +34,9 @@ const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'))
 const AdminProducts = lazy(() => import('./pages/Admin/AdminProducts'))
 const AdminSettings = lazy(() => import('./pages/Admin/AdminSettings'))
 const AdminOrders = lazy(() => import('./pages/Admin/AdminOrders'))
+const AdminDelivery = lazy(() => import('./pages/Admin/AdminDelivery'))
+const DeliveryLogin = lazy(() => import('./pages/Delivery/DeliveryLogin'))
+const DeliveryHome = lazy(() => import('./pages/Delivery/DeliveryHome'))
 import { useState, useEffect, lazy, Suspense } from 'react'
 
 function ProtectedRoute({ children }) {
@@ -48,7 +52,7 @@ const isInstalledApp = () =>
 function AppLayout() {
   const location = useLocation()
   const isAdmin = location.pathname.startsWith('/admin')
-  const isStandalone = isAdmin || ['/login', '/my-orders', '/reset-password'].includes(location.pathname)
+  const isStandalone = isAdmin || location.pathname.startsWith('/delivery') || ['/login', '/my-orders', '/reset-password'].includes(location.pathname)
   const [globalSearch, setGlobalSearch] = useState('')
   const tabBar = showsTabBar(location.pathname)
 
@@ -77,12 +81,15 @@ function AppLayout() {
           <Route path="/my-orders" element={<CustomerOrders />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/track" element={<TrackOrder />} />
+          <Route path="/delivery" element={<DeliveryLogin />} />
+          <Route path="/delivery/home" element={<DeliveryHome />} />
           <Route path="/admin" element={<AdminLogin />} />
           <Route element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/products" element={<AdminProducts />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
             <Route path="/admin/orders" element={<AdminOrders />} />
+            <Route path="/admin/delivery" element={<AdminDelivery />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -101,6 +108,7 @@ export default function App() {
     <LanguageProvider>
     <FavouritesProvider>
     <AuthProvider>
+      <DeliveryAuthProvider>
       <CustomerAuthProvider>
       <SettingsProvider>
       <ProductsProvider>
@@ -117,6 +125,7 @@ export default function App() {
       </ProductsProvider>
       </SettingsProvider>
       </CustomerAuthProvider>
+      </DeliveryAuthProvider>
     </AuthProvider>
     </FavouritesProvider>
     </LanguageProvider>

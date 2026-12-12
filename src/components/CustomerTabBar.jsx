@@ -19,7 +19,7 @@ export const CUSTOMER_TABS = [
 // screens that are a flow of their own: no bar there
 const HIDDEN_ON = ['/checkout', '/login', '/reset-password']
 
-export const showsTabBar = (pathname) => !pathname.startsWith('/admin') && !HIDDEN_ON.includes(pathname)
+export const showsTabBar = (pathname) => !pathname.startsWith('/admin') && !pathname.startsWith('/delivery') && !HIDDEN_ON.includes(pathname)
 
 export default function CustomerTabBar() {
   const { pathname } = useLocation()

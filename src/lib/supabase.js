@@ -67,6 +67,7 @@ function createMockClient() {
     update: () => mockQueryBuilder,
     delete: () => mockQueryBuilder,
     eq: () => mockQueryBuilder,
+    in: () => mockQueryBuilder,
     neq: () => mockQueryBuilder,
     gte: () => mockQueryBuilder,
     lte: () => mockQueryBuilder,

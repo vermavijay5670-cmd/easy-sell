@@ -57,7 +57,7 @@
       ]
     },
     {
-      "source": "/:page(account|cart|categories|checkout|favourites|login|my-orders|order-confirmation|reset-password|track)",
+      "source": "/:page(account|cart|categories|checkout|favourites|login|my-orders|order-confirmation|reset-password|track|delivery)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -67,6 +67,15 @@
     },
     {
       "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/delivery/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
