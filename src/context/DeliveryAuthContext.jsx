@@ -47,8 +47,12 @@ export function DeliveryAuthProvider({ children }) {
     setProfile(null)
   }
 
-  const saveProfile = async ({ name, phone, address, vehicle }) => {
-    const p = await agentRpc('delivery_save_profile', { p_name: name, p_phone: phone, p_address: address, p_vehicle: vehicle })
+  // aadhaar / front / back are left out (null) when the agent keeps the ones already on file
+  const saveProfile = async ({ name, phone, address, vehicle, aadhaar = null, front = null, back = null, consent = false }) => {
+    const p = await agentRpc('delivery_save_profile', {
+      p_name: name, p_phone: phone, p_address: address, p_vehicle: vehicle,
+      p_aadhaar: aadhaar, p_front: front, p_back: back, p_consent: consent,
+    })
     setProfile(p)
     return p
   }

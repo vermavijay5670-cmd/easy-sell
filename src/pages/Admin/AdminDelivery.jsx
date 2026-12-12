@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Plus, Copy, MessageCircle, Phone, MapPin, Truck, KeyRound, Power, Trash2, ChevronDown, ChevronUp, RefreshCw, Loader2, X, Wand2, UserCheck } from 'lucide-react'
+import { Plus, Copy, MessageCircle, Phone, MapPin, Truck, KeyRound, Power, Trash2, ChevronDown, ChevronUp, RefreshCw, Loader2, X, Wand2, UserCheck, ShieldCheck, Eye, EyeOff, Download } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useSettings } from '../../context/SettingsContext'
-import { generatePassword, formatDateTime, shortId } from '../../lib/delivery'
+import { generatePassword, formatDateTime, shortId, formatAadhaar, maskAadhaar } from '../../lib/delivery'
 
 const inputClass = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400'
 const STATUS_COLORS = {
@@ -63,6 +63,10 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
   const [newPw, setNewPw] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [kycShown, setKycShown] = useState(false)
+  const [kyc, setKyc] = useState(null)          // the Aadhaar details, only held in memory while the panel is open
+  const [kycLoading, setKycLoading] = useState(false)
+  const [confirmErase, setConfirmErase] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -103,6 +107,27 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
     })
   }
 
+  const toggleKyc = async () => {
+    if (kycShown) { setKycShown(false); setKyc(null); setConfirmErase(false); return }
+    setKycShown(true)
+    setKycLoading(true)
+    try {
+      setKyc(await rpc('admin_get_delivery_kyc', { p_agent: agent.id }))
+    } catch (err) {
+      toast.error(err.message || 'Could not open the Aadhaar details')
+      setKycShown(false)
+    } finally {
+      setKycLoading(false)
+    }
+  }
+
+  const eraseKyc = () => run(async () => {
+    await rpc('admin_delete_delivery_kyc', { p_agent: agent.id })
+    toast.success('Aadhaar details erased')
+    setKycShown(false); setKyc(null); setConfirmErase(false)
+    onChanged()
+  })
+
   const remove = () => run(async () => {
     await rpc('admin_delete_delivery_agent', { p_agent: agent.id })
     toast.success('Agent deleted')
@@ -124,6 +149,10 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
                 <a href={`tel:${agent.phone}`} className="inline-flex items-center gap-1.5 text-green-700 font-medium hover:underline"><Phone className="w-3.5 h-3.5" />{agent.phone}</a>
                 <p className="flex gap-1.5"><MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-gray-400" />{agent.address}</p>
                 {agent.vehicle && <p className="flex gap-1.5"><Truck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-gray-400" />{agent.vehicle}</p>}
+                <p className="flex gap-1.5 items-center">
+                  <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${agent.aadhaar_last4 ? 'text-green-600' : 'text-amber-500'}`} />
+                  {agent.aadhaar_last4 ? <>Aadhaar {maskAadhaar(agent.aadhaar_last4)} <span className="text-xs text-green-700">· photos on file</span></> : <span className="text-amber-700">Aadhaar not added</span>}
+                </p>
               </div>
             ) : (
               <p className="text-xs text-gray-400 mt-1.5">The agent has not logged in and filled in his details yet.</p>
@@ -149,6 +178,11 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
           <button onClick={() => setOpen(o => !o)} className="inline-flex items-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-lg">
             {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />} Orders
           </button>
+          {agent.aadhaar_last4 && (
+            <button onClick={toggleKyc} className="inline-flex items-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-lg">
+              {kycShown ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />} {kycShown ? 'Hide Aadhaar' : 'View Aadhaar'}
+            </button>
+          )}
           <button onClick={() => setResetting(r => !r)} className="inline-flex items-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-lg">
             <KeyRound className="w-3.5 h-3.5" /> Reset password
           </button>
@@ -167,6 +201,39 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
             </button>
           )}
         </div>
+
+        {kycShown && (
+          <div className="mt-3 bg-slate-50 border border-slate-200 rounded-xl p-3" aria-label={`Aadhaar details of ${agent.login_id}`}>
+            {kycLoading ? <p className="text-sm text-gray-400">Opening...</p> : !kyc ? <p className="text-sm text-gray-500">No Aadhaar details on file.</p> : (
+              <>
+                <p className="text-sm text-gray-700">Aadhaar number: <span className="font-mono font-bold tracking-wider">{formatAadhaar(kyc.aadhaar_number)}</span></p>
+                <p className="text-xs text-gray-400 mb-2">Saved {formatDateTime(kyc.updated_at)}. Please keep these private.</p>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {[['front', 'Front', kyc.front_image], ['back', 'Back', kyc.back_image]].map(([key, label, src]) => (
+                    <figure key={key}>
+                      <img src={src} alt={`Aadhaar ${label.toLowerCase()} of ${agent.login_id}`} className="w-full max-h-72 object-contain rounded-lg border border-gray-200 bg-white" />
+                      <figcaption className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                        {label}
+                        <a href={src} download={`aadhaar-${agent.login_id}-${key}.jpg`} className="ml-auto inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline"><Download className="w-3 h-3" /> Download</a>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <div className="mt-3">
+                  {confirmErase ? (
+                    <span className="inline-flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-red-700 font-medium">Erase the number and both photos for good?</span>
+                      <button onClick={eraseKyc} disabled={busy} className="bg-red-600 hover:bg-red-700 text-white font-semibold px-3 py-1.5 rounded-lg disabled:opacity-60">Yes, erase</button>
+                      <button onClick={() => setConfirmErase(false)} className="border border-gray-300 text-gray-700 font-semibold px-3 py-1.5 rounded-lg">No</button>
+                    </span>
+                  ) : (
+                    <button onClick={() => setConfirmErase(true)} className="text-xs font-semibold text-red-600 hover:underline">Erase Aadhaar details</button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         {resetting && (
           <form onSubmit={savePassword} className="mt-3 flex flex-wrap items-end gap-2 bg-gray-50 border border-gray-200 rounded-xl p-3">

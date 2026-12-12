@@ -51,6 +51,9 @@ SELECT pg_temp.ok('a customer cannot choose the delivery agent of a new order',
   (SELECT count(*) FROM public.orders WHERE customer_name LIKE 'DT %' AND delivery_agent_id IS NULL AND delivered_at IS NULL) = 4);
 SELECT pg_temp.fails('a customer cannot call admin delivery functions', $q$SELECT public.admin_list_delivery_agents()$q$, 'Not allowed');
 SELECT pg_temp.fails('a customer cannot assign orders', $q$SELECT public.admin_assign_orders(NULL, ARRAY[gen_random_uuid()])$q$, 'Not allowed');
+SELECT pg_temp.fails('a customer cannot open Aadhaar details', $q$SELECT public.admin_get_delivery_kyc(gen_random_uuid())$q$, 'Not allowed');
+SELECT pg_temp.fails('a customer cannot erase Aadhaar details', $q$SELECT public.admin_delete_delivery_kyc(gen_random_uuid())$q$, 'Not allowed');
+SELECT pg_temp.fails('a customer cannot read the Aadhaar table', $q$SELECT * FROM public.delivery_agent_kyc$q$, 'permission denied');
 SELECT pg_temp.fails('a customer cannot read agents directly', $q$SELECT * FROM public.delivery_agents$q$, 'permission denied');
 RESET ROLE;
 SELECT id AS o1 FROM orders WHERE customer_name = 'DT 1' \gset
@@ -74,6 +77,8 @@ SELECT pg_temp.ok('wrong password is refused', public.delivery_login('ravi.k', '
 SELECT pg_temp.ok('unknown user id gives the same message', public.delivery_login('ghost', 'whatever1')->>'error' = 'Wrong User ID or password');
 SELECT pg_temp.fails('anon cannot call admin functions', $q$SELECT public.admin_list_delivery_agents()$q$, 'permission denied');
 SELECT pg_temp.fails('anon cannot read agents', $q$SELECT * FROM public.delivery_agents$q$, 'permission denied');
+SELECT pg_temp.fails('anon cannot read the Aadhaar table', $q$SELECT * FROM public.delivery_agent_kyc$q$, 'permission denied');
+SELECT pg_temp.fails('anon cannot open Aadhaar details', $q$SELECT public.admin_get_delivery_kyc(gen_random_uuid())$q$, 'permission denied');
 SELECT pg_temp.fails('anon cannot read sessions', $q$SELECT * FROM public.delivery_sessions$q$, 'permission denied');
 SELECT pg_temp.fails('a made-up token is refused', $q$SELECT public.delivery_my_orders('deadbeef')$q$, 'Session expired');
 SELECT public.delivery_login('RAVI.K ', 'secret123') AS login \gset
@@ -81,10 +86,23 @@ SELECT (:'login'::jsonb)->>'token' AS tok_ravi \gset
 SELECT pg_temp.ok('login works (user id is not case sensitive)', length(:'tok_ravi') = 64);
 SELECT pg_temp.ok('profile starts incomplete', ((:'login'::jsonb)->'profile'->>'profile_done')::boolean IS FALSE);
 SELECT pg_temp.fails('cannot deliver before the profile is filled', format($q$SELECT public.delivery_update_order(%L, %L, 'dispatched')$q$, :'tok_ravi', :'o1'), 'profile first');
-SELECT pg_temp.fails('profile needs a valid phone', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '12345', 'Boring Road, Patna', 'Bike')$q$, :'tok_ravi'), '10-digit');
-SELECT pg_temp.fails('profile needs a name', format($q$SELECT public.delivery_save_profile(%L, ' ', '9876543210', 'Boring Road, Patna', '')$q$, :'tok_ravi'), 'full name');
-SELECT (public.delivery_save_profile(:'tok_ravi', 'Ravi Kumar', '+91 98765-43210', 'Boring Road, Patna', 'BR01 AB 1234')->>'phone') AS ph \gset
+SELECT 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBD' AS img \gset
+SELECT pg_temp.fails('profile needs a valid phone', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '12345', 'Boring Road, Patna', 'Bike', NULL, NULL, NULL, NULL)$q$, :'tok_ravi'), '10-digit');
+SELECT pg_temp.fails('profile needs a name', format($q$SELECT public.delivery_save_profile(%L, ' ', '9876543210', 'Boring Road, Patna', '', NULL, NULL, NULL, NULL)$q$, :'tok_ravi'), 'full name');
+SELECT pg_temp.fails('Aadhaar number is required the first time', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '9876543210', 'Boring Road, Patna', 'Bike', NULL, %L, %L, true)$q$, :'tok_ravi', :'img', :'img'), '12-digit Aadhaar');
+SELECT pg_temp.fails('a mistyped Aadhaar number is refused (check digit)', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '9876543210', 'Boring Road, Patna', 'Bike', '2345 6789 0125', %L, %L, true)$q$, :'tok_ravi', :'img', :'img'), 'does not look right');
+SELECT pg_temp.fails('an Aadhaar number starting with 0 or 1 is refused', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '9876543210', 'Boring Road, Patna', 'Bike', '123456789012', %L, %L, true)$q$, :'tok_ravi', :'img', :'img'), 'does not look right');
+SELECT pg_temp.fails('both Aadhaar photos are required', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '9876543210', 'Boring Road, Patna', 'Bike', '2345 6789 0124', %L, NULL, true)$q$, :'tok_ravi', :'img'), 'both the front and the back');
+SELECT pg_temp.fails('consent is required', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '9876543210', 'Boring Road, Patna', 'Bike', '2345 6789 0124', %L, %L, false)$q$, :'tok_ravi', :'img', :'img'), 'tick the box');
+SELECT pg_temp.fails('only JPEG photos are accepted (no script / other data)', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '9876543210', 'Boring Road, Patna', 'Bike', '2345 6789 0124', 'data:text/html;base64,PHNjcmlwdD4=', %L, true)$q$, :'tok_ravi', :'img'), 'front photo could not be used');
+SELECT (public.delivery_save_profile(:'tok_ravi', 'Ravi Kumar', '+91 98765-43210', 'Boring Road, Patna', 'BR01 AB 1234', '2345 6789 0124', :'img', :'img', true)->>'phone') AS ph \gset
 SELECT pg_temp.ok('phone is stored as 10 digits', :'ph' = '9876543210');
+SELECT pg_temp.ok('the agent only gets the last 4 Aadhaar digits back', (public.delivery_me(:'tok_ravi')->>'aadhaar_last4') = '0124'
+  AND NOT (public.delivery_me(:'tok_ravi')::text LIKE '%234567890124%') AND NOT (public.delivery_me(:'tok_ravi')::text LIKE '%base64%'));
+SELECT pg_temp.ok('he can edit his details without sending the photos again',
+  (public.delivery_save_profile(:'tok_ravi', 'Ravi Kumar', '9876543210', 'New Colony, Patna', 'BR01 AB 1234', NULL, NULL, NULL, NULL)->>'aadhaar_last4') = '0124');
+SELECT pg_temp.fails('changing the Aadhaar number again needs consent', format($q$SELECT public.delivery_save_profile(%L, 'Ravi Kumar', '9876543210', 'New Colony, Patna', 'BR01 AB 1234', '4987 6543 2102', NULL, NULL, NULL)$q$, :'tok_ravi'), 'tick the box');
+SELECT public.delivery_save_profile(:'tok_ravi', 'Ravi Kumar', '9876543210', 'Boring Road, Patna', 'BR01 AB 1234', NULL, NULL, NULL, NULL) AS r \gset
 SELECT pg_temp.ok('Ravi sees only his 2 orders', jsonb_array_length(public.delivery_my_orders(:'tok_ravi')) = 2);
 SELECT pg_temp.ok('Ravi does not get the customer e-mail', NOT (public.delivery_my_orders(:'tok_ravi')->0 ? 'email'));
 SELECT pg_temp.fails('Ravi cannot touch Sunil''s order', format($q$SELECT public.delivery_update_order(%L, %L, 'delivered')$q$, :'tok_ravi', :'o3'), 'Order not found');
@@ -105,6 +123,14 @@ SET ROLE authenticated;
 SELECT pg_temp.ok('admin sees Ravi''s details and 2 deliveries',
   (SELECT (e->>'name' = 'Ravi Kumar') AND (e->>'delivered_count')::int = 2 AND (e->>'phone') = '9876543210' AND (e->>'vehicle') = 'BR01 AB 1234'
    FROM jsonb_array_elements(public.admin_list_delivery_agents()) e WHERE e->>'login_id' = 'ravi.k'));
+SELECT pg_temp.ok('admin list shows that Ravi has Aadhaar on file (last 4 only)',
+  (SELECT e->>'aadhaar_last4' = '0124' AND NOT (e::text LIKE '%234567890124%') AND NOT (e::text LIKE '%base64%')
+   FROM jsonb_array_elements(public.admin_list_delivery_agents()) e WHERE e->>'login_id' = 'ravi.k'));
+SELECT pg_temp.ok('admin can open the full Aadhaar number and both photos',
+  (public.admin_get_delivery_kyc(:'ravi'::uuid)->>'aadhaar_number') = '234567890124'
+  AND (public.admin_get_delivery_kyc(:'ravi'::uuid)->>'front_image') = :'img'
+  AND (public.admin_get_delivery_kyc(:'ravi'::uuid)->>'back_image') = :'img');
+SELECT pg_temp.ok('an agent without Aadhaar gives null', public.admin_get_delivery_kyc(:'sunil'::uuid) IS NULL);
 SELECT pg_temp.fails('a delivered order cannot be re-assigned', format($q$SELECT public.admin_assign_orders(%L, ARRAY[%L]::uuid[])$q$, :'sunil', :'o1'), 'Only confirmed');
 SELECT pg_temp.fails('an agent with orders cannot be deleted', format($q$SELECT public.admin_delete_delivery_agent(%L)$q$, :'ravi'), 'orders on record');
 SELECT public.admin_assign_orders(NULL, ARRAY[:'o3']::uuid[]) AS n \gset
@@ -137,6 +163,15 @@ SET ROLE anon;
 SELECT pg_temp.fails('a switched-off agent''s session stops working', format($q$SELECT public.delivery_me(%L)$q$, :'tok_ravi'), 'Session expired');
 SELECT pg_temp.fails('a switched-off agent cannot log in', $q$SELECT public.delivery_login('ravi.k', 'secret123')$q$, 'switched off');
 SELECT public.delivery_logout(:'tok_sunil') AS r \gset
+RESET ROLE;
+
+-- erasing Aadhaar details
+SELECT set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-0000000000ad","role":"authenticated"}', false);
+SET ROLE authenticated;
+SELECT public.admin_delete_delivery_kyc(:'ravi'::uuid) AS r \gset
+SELECT pg_temp.ok('erasing removes the Aadhaar details and asks the agent for them again',
+  public.admin_get_delivery_kyc(:'ravi'::uuid) IS NULL
+  AND (SELECT NOT (e->>'profile_done')::boolean AND e->>'aadhaar_last4' IS NULL FROM jsonb_array_elements(public.admin_list_delivery_agents()) e WHERE e->>'login_id' = 'ravi.k'));
 RESET ROLE;
 
 -- unused agent can be deleted

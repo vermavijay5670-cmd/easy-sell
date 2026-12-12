@@ -6,11 +6,14 @@
 -- How it works
 --  * The admin creates a delivery agent by choosing a User ID + password and gives both to the
 --    person. The agent logs in on /delivery (link at the bottom of the website), fills in a profile
---    (name, mobile number, address, vehicle) and then sees only the orders assigned to him.
+--    (name, mobile number, address, vehicle, Aadhaar number + photos of both sides) and then sees only
+--    the orders assigned to him.
 --  * Agents are NOT Supabase Auth users and never get any table access. Passwords are stored as
 --    bcrypt hashes; every action goes through the functions below, which check a random session
 --    token (stored only as a SHA-256 hash, valid 30 days). 8 wrong passwords for one User ID
 --    lock that ID for 15 minutes (the admin can lift it by setting a new password).
+--  * The Aadhaar number and photos live in their own table, are never returned to the agent again
+--    (he only sees the last 4 digits) and only the admin can open them, one agent at a time.
 --  * "Deliveries done" is counted from the orders themselves (assigned to the agent + status
 --    'delivered'), so it can never drift out of sync with the Orders page.
 -- =============================================================
@@ -22,6 +25,9 @@ DO $$ BEGIN
 END $$;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+
+-- upgrading from the first version of this file: that function is replaced by one that also takes the Aadhaar details
+DROP FUNCTION IF EXISTS public.delivery_save_profile(TEXT, TEXT, TEXT, TEXT, TEXT);
 
 -- ─────────────────────────────────────────────────────────────
 -- 1. Tables (no policies and no grants: only the functions below can touch them)
@@ -55,11 +61,27 @@ CREATE TABLE IF NOT EXISTS delivery_login_attempts (
 );
 CREATE INDEX IF NOT EXISTS delivery_login_attempts_idx ON delivery_login_attempts (login_id, at);
 
+-- Aadhaar number + photos (front and back, JPEG as base64 text). Kept apart from the agent list so
+-- loading the list never carries the photos along.
+CREATE TABLE IF NOT EXISTS delivery_agent_kyc (
+  agent_id       UUID        PRIMARY KEY REFERENCES delivery_agents(id) ON DELETE CASCADE,
+  aadhaar_number TEXT        NOT NULL CHECK (aadhaar_number ~ '^[2-9][0-9]{11}$'),
+  front_image    TEXT        NOT NULL CHECK (front_image ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$' AND length(front_image) <= 700000),
+  back_image     TEXT        NOT NULL CHECK (back_image  ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$' AND length(back_image)  <= 700000),
+  consent_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 ALTER TABLE delivery_agents         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE delivery_sessions       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE delivery_login_attempts ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON delivery_agents, delivery_sessions, delivery_login_attempts FROM PUBLIC, anon, authenticated;
+ALTER TABLE delivery_agent_kyc      ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON delivery_agents, delivery_sessions, delivery_login_attempts, delivery_agent_kyc FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON SEQUENCE delivery_login_attempts_id_seq FROM PUBLIC, anon, authenticated;
+
+-- agents who filled in the profile before Aadhaar details existed are asked to complete it
+UPDATE delivery_agents SET profile_done = false
+WHERE profile_done AND NOT EXISTS (SELECT 1 FROM delivery_agent_kyc k WHERE k.agent_id = delivery_agents.id);
 
 -- ─────────────────────────────────────────────────────────────
 -- 2. Orders: who delivers it, and when it was handed over / delivered
@@ -119,6 +141,7 @@ RETURNS JSONB LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public AS $
   SELECT jsonb_build_object(
     'id', a.id, 'login_id', a.login_id, 'name', a.name, 'phone', a.phone,
     'address', a.address, 'vehicle', a.vehicle, 'profile_done', a.profile_done,
+    'aadhaar_last4', (SELECT right(k.aadhaar_number, 4) FROM delivery_agent_kyc k WHERE k.agent_id = a.id),
     'delivered_count', (SELECT count(*) FROM orders o WHERE o.delivery_agent_id = a.id AND o.status = 'delivered'),
     'active_count',    (SELECT count(*) FROM orders o WHERE o.delivery_agent_id = a.id AND o.status IN ('confirmed', 'dispatched'))
   )
@@ -136,7 +159,27 @@ BEGIN
   END IF;
 END $$;
 
-REVOKE ALL ON FUNCTION public._delivery_agent(TEXT), public._delivery_profile(UUID), public._check_agent_password(TEXT)
+-- Aadhaar numbers carry a Verhoeff check digit, so a mistyped number is caught before it is saved
+CREATE OR REPLACE FUNCTION public._valid_aadhaar(p_number TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE
+  d  INT[] := ARRAY[0,1,2,3,4,5,6,7,8,9, 1,2,3,4,0,6,7,8,9,5, 2,3,4,0,1,7,8,9,5,6, 3,4,0,1,2,8,9,5,6,7, 4,0,1,2,3,9,5,6,7,8,
+                    5,9,8,7,6,0,4,3,2,1, 6,5,9,8,7,1,0,4,3,2, 7,6,5,9,8,2,1,0,4,3, 8,7,6,5,9,3,2,1,0,4, 9,8,7,6,5,4,3,2,1,0];
+  pm INT[] := ARRAY[0,1,2,3,4,5,6,7,8,9, 1,5,7,6,2,8,3,0,9,4, 5,8,0,3,7,9,6,1,4,2, 8,9,1,6,0,4,3,5,2,7,
+                    9,4,5,3,1,2,6,8,7,0, 4,2,8,6,5,7,3,9,0,1, 2,7,9,3,8,0,6,4,1,5, 7,0,4,6,9,1,3,2,5,8];
+  c INT := 0;
+  r TEXT;
+  i INT;
+BEGIN
+  IF p_number IS NULL OR p_number !~ '^[2-9][0-9]{11}$' THEN RETURN false; END IF;
+  r := reverse(p_number);
+  FOR i IN 0..11 LOOP
+    c := d[c * 10 + pm[(i % 8) * 10 + substr(r, i + 1, 1)::int + 1] + 1];
+  END LOOP;
+  RETURN c = 0;
+END $$;
+
+REVOKE ALL ON FUNCTION public._delivery_agent(TEXT), public._delivery_profile(UUID), public._check_agent_password(TEXT), public._valid_aadhaar(TEXT)
   FROM PUBLIC, anon, authenticated;
 
 -- ─────────────────────────────────────────────────────────────
@@ -172,6 +215,7 @@ BEGIN
     FROM (
       SELECT a.id, a.login_id, a.name, a.phone, a.address, a.vehicle, a.active, a.profile_done,
              a.created_at, a.last_login_at,
+             (SELECT right(k.aadhaar_number, 4) FROM delivery_agent_kyc k WHERE k.agent_id = a.id) AS aadhaar_last4,
              (SELECT count(*) FROM orders o WHERE o.delivery_agent_id = a.id AND o.status = 'delivered') AS delivered_count,
              (SELECT count(*) FROM orders o WHERE o.delivery_agent_id = a.id AND o.status IN ('confirmed', 'dispatched')) AS active_count
       FROM delivery_agents a
@@ -212,6 +256,27 @@ BEGIN
   END IF;
   DELETE FROM delivery_agents WHERE id = p_agent;
   IF NOT FOUND THEN RAISE EXCEPTION 'Delivery agent not found'; END IF;
+END $$;
+
+-- Opens one agent's Aadhaar number and photos (only the admin; one agent at a time)
+CREATE OR REPLACE FUNCTION public.admin_get_delivery_kyc(p_agent UUID)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public AS $$
+DECLARE v JSONB;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'Not allowed'; END IF;
+  SELECT jsonb_build_object('aadhaar_number', k.aadhaar_number, 'front_image', k.front_image,
+                            'back_image', k.back_image, 'updated_at', k.updated_at)
+  INTO v FROM delivery_agent_kyc k WHERE k.agent_id = p_agent;
+  RETURN v; -- null when the agent has not added them
+END $$;
+
+-- Erases the Aadhaar details (for example when an agent leaves). He is asked for them again if switched back on.
+CREATE OR REPLACE FUNCTION public.admin_delete_delivery_kyc(p_agent UUID)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'Not allowed'; END IF;
+  DELETE FROM delivery_agent_kyc WHERE agent_id = p_agent;
+  UPDATE delivery_agents SET profile_done = false WHERE id = p_agent;
 END $$;
 
 -- Assign orders to an agent (or pass NULL as the agent to take them back). Only orders that are
@@ -301,7 +366,11 @@ BEGIN
   RETURN public._delivery_profile(public._delivery_agent(p_token));
 END $$;
 
-CREATE OR REPLACE FUNCTION public.delivery_save_profile(p_token TEXT, p_name TEXT, p_phone TEXT, p_address TEXT, p_vehicle TEXT)
+-- Saves the profile. The Aadhaar number and both photos are required the first time; afterwards leave them
+-- empty (NULL) to keep what is on file, or send new ones to replace them.
+CREATE OR REPLACE FUNCTION public.delivery_save_profile(
+  p_token TEXT, p_name TEXT, p_phone TEXT, p_address TEXT, p_vehicle TEXT,
+  p_aadhaar TEXT, p_front TEXT, p_back TEXT, p_consent BOOLEAN)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   v_agent UUID := public._delivery_agent(p_token);
@@ -309,6 +378,10 @@ DECLARE
   v_address TEXT := trim(COALESCE(p_address, ''));
   v_vehicle TEXT := NULLIF(trim(COALESCE(p_vehicle, '')), '');
   v_phone TEXT := regexp_replace(COALESCE(p_phone, ''), '\D', '', 'g');
+  v_aadhaar TEXT := NULLIF(regexp_replace(COALESCE(p_aadhaar, ''), '\D', '', 'g'), '');
+  v_front TEXT := NULLIF(p_front, '');
+  v_back TEXT := NULLIF(p_back, '');
+  v_has_kyc BOOLEAN := EXISTS (SELECT 1 FROM delivery_agent_kyc WHERE agent_id = v_agent);
 BEGIN
   IF length(v_phone) BETWEEN 11 AND 13 THEN v_phone := right(v_phone, 10); END IF;
   IF length(v_name) < 2 OR length(v_name) > 100 THEN RAISE EXCEPTION 'Please enter your full name'; END IF;
@@ -316,9 +389,39 @@ BEGIN
   IF length(v_address) < 5 OR length(v_address) > 300 THEN RAISE EXCEPTION 'Please enter your full address (5 to 300 characters)'; END IF;
   IF length(v_vehicle) > 60 THEN RAISE EXCEPTION 'Vehicle details are too long'; END IF;
 
+  -- Aadhaar details
+  IF NOT v_has_kyc THEN
+    IF v_aadhaar IS NULL THEN RAISE EXCEPTION 'Please enter your 12-digit Aadhaar number'; END IF;
+    IF v_front IS NULL OR v_back IS NULL THEN RAISE EXCEPTION 'Please add photos of both the front and the back of your Aadhaar card'; END IF;
+  END IF;
+  IF v_aadhaar IS NOT NULL AND NOT public._valid_aadhaar(v_aadhaar) THEN
+    RAISE EXCEPTION 'This Aadhaar number does not look right. Please check all 12 digits.';
+  END IF;
+  IF (v_aadhaar IS NOT NULL OR v_front IS NOT NULL OR v_back IS NOT NULL) AND p_consent IS NOT TRUE THEN
+    RAISE EXCEPTION 'Please tick the box to allow the shop to keep your Aadhaar details';
+  END IF;
+  IF v_front IS NOT NULL AND (v_front !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$' OR length(v_front) > 700000) THEN
+    RAISE EXCEPTION 'The front photo could not be used. Please take it again.';
+  END IF;
+  IF v_back IS NOT NULL AND (v_back !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$' OR length(v_back) > 700000) THEN
+    RAISE EXCEPTION 'The back photo could not be used. Please take it again.';
+  END IF;
+
   UPDATE delivery_agents
   SET name = v_name, phone = v_phone, address = v_address, vehicle = v_vehicle, profile_done = true
   WHERE id = v_agent;
+
+  IF NOT v_has_kyc THEN
+    INSERT INTO delivery_agent_kyc (agent_id, aadhaar_number, front_image, back_image)
+    VALUES (v_agent, v_aadhaar, v_front, v_back);
+  ELSIF v_aadhaar IS NOT NULL OR v_front IS NOT NULL OR v_back IS NOT NULL THEN
+    UPDATE delivery_agent_kyc
+    SET aadhaar_number = COALESCE(v_aadhaar, aadhaar_number),
+        front_image = COALESCE(v_front, front_image),
+        back_image = COALESCE(v_back, back_image),
+        consent_at = now(), updated_at = now()
+    WHERE agent_id = v_agent;
+  END IF;
   RETURN public._delivery_profile(v_agent);
 END $$;
 
@@ -372,19 +475,21 @@ REVOKE ALL ON FUNCTION
   public.admin_create_delivery_agent(TEXT, TEXT), public.admin_list_delivery_agents(),
   public.admin_set_delivery_password(UUID, TEXT), public.admin_set_delivery_active(UUID, BOOLEAN),
   public.admin_delete_delivery_agent(UUID), public.admin_assign_orders(UUID, UUID[]),
+  public.admin_get_delivery_kyc(UUID), public.admin_delete_delivery_kyc(UUID),
   public.delivery_login(TEXT, TEXT), public.delivery_logout(TEXT), public.delivery_me(TEXT),
-  public.delivery_save_profile(TEXT, TEXT, TEXT, TEXT, TEXT), public.delivery_my_orders(TEXT),
+  public.delivery_save_profile(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN), public.delivery_my_orders(TEXT),
   public.delivery_update_order(TEXT, UUID, TEXT)
   FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION
   public.admin_create_delivery_agent(TEXT, TEXT), public.admin_list_delivery_agents(),
   public.admin_set_delivery_password(UUID, TEXT), public.admin_set_delivery_active(UUID, BOOLEAN),
-  public.admin_delete_delivery_agent(UUID), public.admin_assign_orders(UUID, UUID[])
+  public.admin_delete_delivery_agent(UUID), public.admin_assign_orders(UUID, UUID[]),
+  public.admin_get_delivery_kyc(UUID), public.admin_delete_delivery_kyc(UUID)
   TO authenticated;
 
 GRANT EXECUTE ON FUNCTION
   public.delivery_login(TEXT, TEXT), public.delivery_logout(TEXT), public.delivery_me(TEXT),
-  public.delivery_save_profile(TEXT, TEXT, TEXT, TEXT, TEXT), public.delivery_my_orders(TEXT),
+  public.delivery_save_profile(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN), public.delivery_my_orders(TEXT),
   public.delivery_update_order(TEXT, UUID, TEXT)
   TO anon, authenticated;

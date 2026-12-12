@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Loader2, LogOut, Phone, MapPin, Navigation, RefreshCw, PackageCheck, Truck, User, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react'
+import { Loader2, LogOut, Phone, MapPin, Navigation, RefreshCw, PackageCheck, Truck, User, CheckCircle2, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react'
 import { useDeliveryAuth } from '../../context/DeliveryAuthContext'
 import { useSettings } from '../../context/SettingsContext'
 import { useSeo } from '../../lib/useSeo'
-import { agentRpc, getToken, isSessionError, shortId, mapsUrl, formatDateTime } from '../../lib/delivery'
+import { agentRpc, getToken, isSessionError, shortId, mapsUrl, formatDateTime, fileToJpegDataUrl, cleanAadhaar, formatAadhaar, isValidAadhaar, maskAadhaar } from '../../lib/delivery'
 import BrandMark from '../../components/BrandMark'
 
 const inputClass = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400 transition'
@@ -13,19 +13,58 @@ const STATUS_LABEL = { confirmed: 'Ready to pick up', dispatched: 'Out for deliv
 const STATUS_COLOR = { confirmed: 'bg-blue-100 text-blue-700', dispatched: 'bg-purple-100 text-purple-700', delivered: 'bg-green-100 text-green-700' }
 
 /* ───────────────────────── profile form (first time + later edits) ───────────────────────── */
+function PhotoPicker({ id, label, photo, onPick, onError }) {
+  const choose = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // so the same photo can be picked again after an error
+    if (!file) return
+    try { onPick(await fileToJpegDataUrl(file)) } catch (err) { onError(err.message || 'This photo could not be used') }
+  }
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      <input id={id} type="file" accept="image/*" onChange={choose}
+        className="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-50 file:text-amber-800 file:font-semibold hover:file:bg-amber-100" />
+      {photo && <img src={photo} alt={`${label} preview`} className="mt-2 h-32 rounded-lg border border-gray-200 object-contain bg-gray-50" />}
+    </div>
+  )
+}
+
 function ProfileForm({ profile, first, onSave, onSessionExpired }) {
   const [form, setForm] = useState({
     name: profile.name || '', phone: profile.phone || '', address: profile.address || '', vehicle: profile.vehicle || '',
   })
+  const hasKyc = !!profile.aadhaar_last4
+  const [replacing, setReplacing] = useState(false)
+  const [aadhaar, setAadhaar] = useState('')
+  const [front, setFront] = useState('')
+  const [back, setBack] = useState('')
+  const [consent, setConsent] = useState(false)
   const [saving, setSaving] = useState(false)
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const kycOpen = !hasKyc || replacing
+  const aadhaarWrong = cleanAadhaar(aadhaar).length === 12 && !isValidAadhaar(aadhaar)
 
   const submit = async (e) => {
     e.preventDefault()
+    const typed = cleanAadhaar(aadhaar)
+    if (kycOpen) {
+      if (!hasKyc && !isValidAadhaar(typed)) return toast.error('Please enter your 12-digit Aadhaar number correctly')
+      if (hasKyc && typed && !isValidAadhaar(typed)) return toast.error('This Aadhaar number does not look right')
+      if (!hasKyc && (!front || !back)) return toast.error('Please add photos of both sides of your Aadhaar card')
+      if ((typed || front || back) && !consent) return toast.error('Please tick the box to allow the shop to keep your Aadhaar details')
+    }
     setSaving(true)
     try {
-      await onSave(form)
+      await onSave({
+        ...form,
+        aadhaar: kycOpen && typed ? typed : null,
+        front: kycOpen && front ? front : null,
+        back: kycOpen && back ? back : null,
+        consent: kycOpen && consent,
+      })
       toast.success(first ? 'Profile saved. You can start delivering!' : 'Profile updated')
+      setReplacing(false); setAadhaar(''); setFront(''); setBack(''); setConsent(false)
     } catch (err) {
       if (isSessionError(err)) onSessionExpired()
       else toast.error(err.message || 'Could not save the profile')
@@ -38,7 +77,7 @@ function ProfileForm({ profile, first, onSave, onSessionExpired }) {
     <form onSubmit={submit} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
       {first && (
         <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-3 py-2.5">
-          Welcome! Please fill in your details once. The shop sees them, and your orders appear right after you save.
+          Welcome! Please fill in your details once. Only the shop owner can see them, and your orders appear right after you save.
         </div>
       )}
       <div>
@@ -61,6 +100,38 @@ function ProfileForm({ profile, first, onSave, onSessionExpired }) {
         <label htmlFor="dp-vehicle" className="block text-sm font-medium text-gray-700 mb-1">Vehicle number <span className="text-gray-400 font-normal">(optional)</span></label>
         <input id="dp-vehicle" value={form.vehicle} onChange={set('vehicle')} maxLength={60} placeholder="e.g. BR01 AB 1234" className={inputClass} />
       </div>
+
+      <fieldset className="border border-gray-200 rounded-xl p-4 space-y-4">
+        <legend className="px-2 text-sm font-semibold text-gray-700 flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-amber-600" /> Aadhaar card (identity check)</legend>
+
+        {hasKyc && !replacing ? (
+          <div className="flex items-center gap-3 flex-wrap bg-green-50 border border-green-200 rounded-xl px-3 py-2.5">
+            <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
+            <div className="text-sm text-green-900 flex-1">
+              <p className="font-semibold">Aadhaar number: {maskAadhaar(profile.aadhaar_last4)}</p>
+              <p className="text-xs text-green-800">Front and back photos are saved with the shop.</p>
+            </div>
+            <button type="button" onClick={() => setReplacing(true)} className="text-xs font-semibold text-green-800 border border-green-300 rounded-lg px-3 py-1.5 hover:bg-green-100">Replace</button>
+          </div>
+        ) : (
+          <>
+            <div>
+              <label htmlFor="dp-aadhaar" className="block text-sm font-medium text-gray-700 mb-1">Aadhaar number</label>
+              <input id="dp-aadhaar" value={formatAadhaar(aadhaar)} onChange={e => setAadhaar(cleanAadhaar(e.target.value))}
+                inputMode="numeric" autoComplete="off" maxLength={14} placeholder="1234 5678 9012" className={inputClass} />
+              {aadhaarWrong && <p role="alert" className="text-xs text-red-600 mt-1">This number does not look right. Please check all 12 digits.</p>}
+            </div>
+            <PhotoPicker id="dp-front" label="Aadhaar card, front photo" photo={front} onPick={setFront} onError={toast.error} />
+            <PhotoPicker id="dp-back" label="Aadhaar card, back photo" photo={back} onPick={setBack} onError={toast.error} />
+            <label className="flex items-start gap-2 text-xs text-gray-600">
+              <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 w-4 h-4 accent-amber-600" />
+              <span>I agree that the shop may keep my Aadhaar number and photos only to check my identity as a delivery partner.</span>
+            </label>
+            {hasKyc && <button type="button" onClick={() => { setReplacing(false); setAadhaar(''); setFront(''); setBack(''); setConsent(false) }} className="text-xs font-semibold text-gray-500 hover:text-gray-700">Cancel, keep the saved details</button>}
+          </>
+        )}
+      </fieldset>
+
       <button type="submit" disabled={saving}
         className="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
         {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : (first ? 'Save and continue' : 'Save changes')}
