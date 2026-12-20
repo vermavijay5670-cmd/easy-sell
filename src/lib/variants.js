@@ -4,6 +4,8 @@
 // A product with options shows "From ₹min" in lists; the customer picks one option on the product page.
 // products.price is kept in step by the admin form (lowest option price).
 
+import { validMrp } from './discount'
+
 export const MAX_VARIANTS = 20
 export const MAX_VARIANT_LABEL = 60
 export const MAX_BUNDLE = 100000
@@ -17,12 +19,11 @@ export const normalizeVariants = (raw) => {
   if (!Array.isArray(raw)) return []
   return raw
     .filter(v => v && v.id != null && String(v.label ?? '').trim())
-    .map(v => ({
-      id: String(v.id),
-      label: String(v.label).trim(),
-      price: Number(v.price) || 0,
-      bundle: bundleOf(v),
-    }))
+    .map(v => {
+      const price = Number(v.price) || 0
+      const mrp = validMrp(price, v.mrp) // optional original price, shown struck through
+      return { id: String(v.id), label: String(v.label).trim(), price, bundle: bundleOf(v), ...(mrp ? { mrp } : {}) }
+    })
 }
 
 export const newVariantId = () => `v${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`
@@ -56,6 +57,14 @@ export const priceRange = (product) => {
   return { min, max, varies: min !== max }
 }
 
+// What a product list shows: the selling price (the lowest option's, for a product with options) and, when set, the
+// original price that goes with it.
+export const listPrice = (product) => {
+  if (!hasVariants(product)) return { price: Number(product.price), mrp: validMrp(product.price, product.mrp) }
+  const cheapest = product.variants.reduce((a, v) => (v.price < a.price ? v : a))
+  return { price: cheapest.price, mrp: validMrp(cheapest.price, cheapest.mrp) }
+}
+
 // Checks the rows typed in the admin form. Returns { error } or { variants } ready to save.
 export function cleanVariantRows(rows) {
   const out = []
@@ -63,7 +72,8 @@ export function cleanVariantRows(rows) {
   for (const [i, r] of rows.entries()) {
     const label = String(r.label ?? '').trim()
     const n = i + 1
-    if (!label && r.price === '' && r.bundle === '') continue // an untouched empty row is ignored
+    const mrpText = r.mrp === undefined || r.mrp === null ? '' : String(r.mrp).trim()
+    if (!label && r.price === '' && r.bundle === '' && mrpText === '') continue // an untouched empty row is ignored
     if (!label) return { error: `Option ${n}: enter a name, e.g. 2 mm` }
     if (label.length > MAX_VARIANT_LABEL) return { error: `Option ${n}: the name is too long` }
     if (seen.has(label.toLowerCase())) return { error: `Two options are both called "${label}"` }
@@ -73,7 +83,13 @@ export function cleanVariantRows(rows) {
     // empty means a single unit
     const bundle = Number(r.bundle === '' ? 1 : r.bundle)
     if (!Number.isInteger(bundle) || bundle < 1 || bundle > MAX_BUNDLE) return { error: `Option "${label}": "Bundle of" must be a whole number, 1 or more` }
-    out.push({ id: r.id || newVariantId(), label, price, bundle })
+    // optional original price (shown struck through): must be higher than the selling price
+    let mrp
+    if (mrpText !== '') {
+      mrp = Number(mrpText)
+      if (!(mrp > price)) return { error: `Option "${label}": the original price must be higher than the selling price (or leave it empty)` }
+    }
+    out.push({ id: r.id || newVariantId(), label, price, bundle, ...(mrp ? { mrp } : {}) })
   }
   if (out.length > MAX_VARIANTS) return { error: `You can add up to ${MAX_VARIANTS} options` }
   return { variants: out }

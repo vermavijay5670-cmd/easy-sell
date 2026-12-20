@@ -1,6 +1,8 @@
 // Hindi texts for the website. The key is the exact English text; a text with no entry here stays in English.
 // Keep {placeholders} exactly as they are in the English text.
 export const hi = {
+  "{n}% off": "{n}% की छूट",
+  "Original price": "मूल कीमत",
   "! Your order has been received and will be delivered soon.": "! आपका ऑर्डर मिल गया है और जल्द ही डिलीवर किया जाएगा।",
   "Account created! Check your email to confirm, then log in.": "खाता बन गया! पुष्टि के लिए अपना ईमेल देखें, फिर लॉगिन करें।",
   "Account created! 🌿": "खाता बन गया! 🌿",

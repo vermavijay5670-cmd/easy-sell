@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase, supabaseConfigured } from '../../lib/supabase'
 import { resizeImage } from '../../lib/image'
 import { MAX_PHOTOS, MAX_MEDIA_URL, isValidMediaUrl, parseMedia, photosOf, storagePathOf } from '../../lib/media'
-import { cleanVariantRows, hasVariants, normalizeVariants, priceRange, MAX_VARIANTS, MAX_VARIANT_LABEL } from '../../lib/variants'
+import { cleanVariantRows, hasVariants, normalizeVariants, priceRange, listPrice, MAX_VARIANTS, MAX_VARIANT_LABEL } from '../../lib/variants'
+import { validMrp } from '../../lib/discount'
+import PriceTag from '../../components/PriceTag'
 import { products as localProducts } from '../../data/products'
 import { useSettings } from '../../context/SettingsContext'
 import { useProducts } from '../../context/ProductsContext'
@@ -13,18 +15,18 @@ import {
 } from 'lucide-react'
 
 const BUCKET = 'product-images'
-const EMPTY = { name: '', category: '', price: '', unit: '', stock: '', badge: '', description: '', media_url: '', name_hi: '', description_hi: '' }
+const EMPTY = { name: '', category: '', price: '', mrp: '', unit: '', stock: '', badge: '', description: '', media_url: '', name_hi: '', description_hi: '' }
 
 // Defined outside AdminProducts so inputs never lose focus while typing
 function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const isEdit = !!product
   const [form, setForm] = useState(product
-    ? { ...EMPTY, ...product, badge: product.badge || '', description: product.description || '', media_url: product.media_url || '', name_hi: product.name_hi || '', description_hi: product.description_hi || '' }
+    ? { ...EMPTY, ...product, mrp: product.mrp ? String(product.mrp) : '', badge: product.badge || '', description: product.description || '', media_url: product.media_url || '', name_hi: product.name_hi || '', description_hi: product.description_hi || '' }
     : { ...EMPTY, category: categories[0]?.id || '' })
   // options (variants): each row has its own name, price and "bundle of"; the id stays the same when editing
-  const [variantRows, setVariantRows] = useState(() => normalizeVariants(product?.variants).map(v => ({ id: v.id, label: v.label, price: String(v.price), bundle: String(v.bundle) })))
+  const [variantRows, setVariantRows] = useState(() => normalizeVariants(product?.variants).map(v => ({ id: v.id, label: v.label, price: String(v.price), mrp: v.mrp ? String(v.mrp) : '', bundle: String(v.bundle) })))
   const setRow = (i, field, value) => setVariantRows(rows => rows.map((r, n) => n === i ? { ...r, [field]: value } : r))
-  const addRow = () => setVariantRows(rows => rows.length >= MAX_VARIANTS ? rows : [...rows, { id: '', label: '', price: '', bundle: '' }])
+  const addRow = () => setVariantRows(rows => rows.length >= MAX_VARIANTS ? rows : [...rows, { id: '', label: '', price: '', mrp: '', bundle: '' }])
   const removeRow = (i) => setVariantRows(rows => rows.filter((_, n) => n !== i))
   // photos: saved ones { key, url, preview } and newly picked ones { key, file, preview }
   const [photos, setPhotos] = useState(() => photosOf(product).map(url => ({ key: url, url, preview: url })))
@@ -84,6 +86,11 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
     if (cleaned.error) return toast.error(cleaned.error)
     const variants = cleaned.variants
     if (!variants.length && !(Number(form.price) > 0)) return toast.error('Enter a valid price (or add options with their own prices)')
+    // original price (shown crossed out): optional, but if given it must be higher than the selling price
+    if (!variants.length && form.mrp !== '' && !(Number(form.mrp) > Number(form.price))) return toast.error('The original price must be higher than the selling price (or leave it empty)')
+    const shownMrp = variants.length
+      ? (variants.reduce((a, v) => (v.price < a.price ? v : a)).mrp ?? null)
+      : (form.mrp !== '' ? Number(form.mrp) : null)
     if (!form.unit.trim()) return toast.error('Enter a unit, e.g. 1 sheet')
     if (!isEdit && photos.length === 0) return toast.error('Add at least one photo (take one or upload)')
     const link = form.media_url.trim()
@@ -103,6 +110,8 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
         category: form.category,
         // with options, the product shows the lowest option price; the stock is one number for all options
         price: variants.length ? Math.min(...variants.map(v => v.price)) : Number(form.price),
+        // only sent when there is something to save or clear, so saving still works before supabase-migration-mrp.sql is run
+        ...(shownMrp != null || product?.mrp != null ? { mrp: shownMrp } : {}),
         unit: form.unit.trim(),
         stock: Math.max(0, Math.floor(Number(form.stock) || 0)),
         variants,
@@ -130,6 +139,8 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
       const msg = err.message || 'Save failed'
       toast.error(/column .*variants/i.test(msg)
         ? msg + ' (run supabase-migration-variants.sql in Supabase first)'
+        : /column .*mrp|products_mrp_valid/i.test(msg)
+        ? msg + ' (run supabase-migration-mrp.sql in Supabase first)'
         : /column .*(images|media_url|name_hi|description_hi)|schema cache/i.test(msg)
         ? msg + ' (run supabase-migration-product-media.sql in Supabase first)' : msg)
     } finally {
@@ -143,6 +154,11 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const usingOptions = variantRows.length > 0
   const livePrices = variantRows.map(r => Number(r.price)).filter(n => n > 0)
   const livePrice = livePrices.length ? Math.min(...livePrices) : null
+  // what the customer will see: the single price, or the cheapest option's price
+  const previewRow = usingOptions ? variantRows.find(r => Number(r.price) > 0 && Number(r.price) === livePrice) : null
+  const previewPrice = usingOptions ? livePrice : Number(form.price)
+  const previewMrpText = usingOptions ? (previewRow?.mrp ?? '') : form.mrp
+  const mrpTooLow = previewMrpText !== '' && previewPrice > 0 && !validMrp(previewPrice, previewMrpText)
   const linkKind = form.media_url.trim() ? parseMedia(form.media_url)?.kind : null
   const kindText = { youtube: 'YouTube video', vimeo: 'Vimeo video', video: 'Video file', image: 'Photo', link: 'Link (shown as a button)' }
 
@@ -207,6 +223,15 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
           <div><label htmlFor="prod-5" className={label}>Stock</label>
             <input id="prod-5" name="stock" type="number" min="0" value={form.stock} onChange={set} className={input} />
             {usingOptions && <p className="text-[11px] text-gray-400 mt-1">Total units. Options take their bundle from this</p>}</div>
+          <div><label htmlFor="prod-mrp" className={label}>Original price (₹) <span className="text-gray-400 font-normal">optional</span></label>
+            <input id="prod-mrp" name="mrp" type="number" min="0" step="0.5" value={usingOptions ? '' : form.mrp} onChange={set} disabled={usingOptions} placeholder="e.g. 4999" className={`${input} disabled:bg-gray-100 disabled:text-gray-500`} />
+            <p className="text-[11px] text-gray-400 mt-1">{usingOptions ? 'Set it for each option below' : 'The higher price, shown crossed out'}</p></div>
+          <div className="flex flex-col justify-center">
+            <p className={label}>Customers will see</p>
+            {previewPrice > 0 && validMrp(previewPrice, previewMrpText)
+              ? <PriceTag price={previewPrice} mrp={previewMrpText} />
+              : previewPrice > 0 ? <span className="text-base font-bold text-amber-600">₹{previewPrice.toLocaleString()}</span> : <span className="text-sm text-gray-400">Enter a price</span>}
+            {mrpTooLow && <p role="alert" className="text-[11px] text-red-600 mt-1">The original price must be higher than the selling price</p>}</div>
         </div>
 
         {/* Options (variants) */}
@@ -217,19 +242,21 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
           </div>
           {variantRows.length > 0 && (
             <div className="space-y-2">
-              <div className="grid grid-cols-[1fr_5.5rem_5.5rem_2rem] gap-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400 px-0.5">
-                <span>Name</span><span>Price (₹)</span><span>Bundle of</span><span />
+              <div className="hidden sm:grid grid-cols-[1fr_5.5rem_5.5rem_5.5rem_2rem] gap-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400 px-0.5">
+                <span>Name</span><span>Price (₹)</span><span>Original (₹)</span><span>Bundle of</span><span />
               </div>
               {variantRows.map((r, i) => (
-                <div key={r.id || `row-${i}`} className="grid grid-cols-[1fr_5.5rem_5.5rem_2rem] gap-2 items-center">
+                <div key={r.id || `row-${i}`} className="grid grid-cols-[1fr_1fr_1fr_2rem] sm:grid-cols-[1fr_5.5rem_5.5rem_5.5rem_2rem] gap-2 items-center">
                   <input value={r.label} onChange={e => setRow(i, 'label', e.target.value)} maxLength={MAX_VARIANT_LABEL}
-                    aria-label={`Option ${i + 1} name`} placeholder="e.g. 2 mm" className={input} />
-                  <input type="number" min="0" step="0.5" value={r.price} onChange={e => setRow(i, 'price', e.target.value)}
-                    aria-label={`Option ${i + 1} price`} className={input} />
-                  <input type="number" min="1" step="1" placeholder="1" value={r.bundle} onChange={e => setRow(i, 'bundle', e.target.value)}
-                    aria-label={`Option ${i + 1} bundle of`} className={input} />
+                    aria-label={`Option ${i + 1} name`} placeholder="e.g. 2 mm" className={`${input} col-span-3 sm:col-span-1`} />
                   <button type="button" onClick={() => removeRow(i)} aria-label={`Remove option ${i + 1}`}
-                    className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 justify-self-center"><Trash2 className="w-4 h-4" /></button>
+                    className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 justify-self-center sm:order-last"><Trash2 className="w-4 h-4" /></button>
+                  <input type="number" min="0" step="0.5" value={r.price} onChange={e => setRow(i, 'price', e.target.value)}
+                    aria-label={`Option ${i + 1} price`} placeholder="Price ₹" className={input} />
+                  <input type="number" min="0" step="0.5" value={r.mrp ?? ''} onChange={e => setRow(i, 'mrp', e.target.value)}
+                    aria-label={`Option ${i + 1} original price`} placeholder="Original ₹" className={input} />
+                  <input type="number" min="1" step="1" placeholder="Bundle 1" value={r.bundle} onChange={e => setRow(i, 'bundle', e.target.value)}
+                    aria-label={`Option ${i + 1} bundle of`} className={input} />
                 </div>
               ))}
             </div>
@@ -425,7 +452,8 @@ export default function AdminProducts() {
                   <td className="px-4 py-3 text-gray-500">{settings.categories.find(c => c.id === product.category)?.name || product.category}</td>
                   <td className="px-4 py-3 text-amber-700 font-semibold">
                     {hasVariants(product) && priceRange(product).varies && <span className="text-[10px] font-medium text-gray-400 mr-1">From</span>}
-                    ₹{hasVariants(product) ? priceRange(product).min : product.price}
+                    ₹{listPrice(product).price}
+                    {listPrice(product).mrp && <span className="ml-1.5 text-[11px] font-normal text-gray-400 line-through">₹{listPrice(product).mrp}</span>}
                   </td>
                   <td className="px-4 py-3">
                     {product.stock === 0

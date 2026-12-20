@@ -4,7 +4,8 @@ import { useCart } from '../context/CartContext'
 import toast from 'react-hot-toast'
 import { useLang } from '../context/LanguageContext'
 import FavouriteButton from './FavouriteButton'
-import { hasVariants, priceRange, keyOf, optionAvailable } from '../lib/variants'
+import { hasVariants, priceRange, listPrice, keyOf, optionAvailable } from '../lib/variants'
+import PriceTag from './PriceTag'
 
 // SVG thumbnail showing punched-hole pattern
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
@@ -39,6 +40,7 @@ export default function ProductCard({ product }) {
   const { cart, addToCart, updateQuantity } = useCart()
   const withOptions = hasVariants(product)
   const range = priceRange(product)
+  const shown = listPrice(product) // selling price and, when set, the struck-through original price
   // products with options are added from their page, where the customer picks one
   const cartItem = withOptions ? undefined : cart.find(item => keyOf(item) === product.id)
   const inCart = !!cartItem
@@ -92,10 +94,7 @@ export default function ProductCard({ product }) {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mt-auto pt-3">
-          <span className="text-amber-600 font-bold text-base">
-            {withOptions && range.varies && <span className="text-xs font-medium text-slate-400 mr-1">{t('From')}</span>}
-            ₹{range.min.toLocaleString()}
-          </span>
+          <PriceTag price={shown.price} mrp={shown.mrp} prefix={withOptions && range.varies ? t('From') : null} />
 
           {outOfStock ? (
             <button disabled className="text-xs bg-slate-100 text-slate-400 px-3 py-1.5 rounded-lg cursor-not-allowed">

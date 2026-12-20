@@ -13,6 +13,7 @@ import { productJsonLd, absoluteUrl, productFallbackDescription } from '../lib/s
 import { siteOrigin } from '../lib/siteOrigin'
 import { photosOf } from '../lib/media'
 import { hasVariants, defaultVariant, cartKey, keyOf, priceRange, bundleOf, optionAvailable } from '../lib/variants'
+import PriceTag from '../components/PriceTag'
 
 const highlights = [
   { icon: <Ruler className="w-4 h-4" />, text: 'CNC precision-punched' },
@@ -117,7 +118,7 @@ export default function ProductDetail() {
 
             {/* Price */}
             <div className="flex items-center gap-3 mb-6">
-              <span className="text-3xl font-bold text-amber-600">₹{price.toLocaleString()}</span>
+              <PriceTag size="detail" price={price} mrp={variant ? variant.mrp : product.mrp} />
               {stock > 0 && stock < 10 && (
                 <span className="text-xs text-red-600 bg-red-50 border border-red-100 px-2 py-0.5 rounded-full font-semibold">
                   {t('Only {stock} left!', { stock })}

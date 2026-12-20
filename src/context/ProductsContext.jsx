@@ -16,6 +16,7 @@ const normalize = (p) => {
   name_hi: p.name_hi || '',
   description_hi: p.description_hi || '',
   price: Number(p.price),
+  mrp: p.mrp != null && Number(p.mrp) > Number(p.price) ? Number(p.mrp) : null, // original price, display only
   stock: Number(p.stock ?? 0),
   variants: normalizeVariants(p.variants),
   description: p.description || '',

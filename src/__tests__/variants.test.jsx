@@ -213,7 +213,7 @@ describe('admin product form: options', () => {
     expect([1, 2, 3].map(n => within(dialog).getByLabelText(`Option ${n} bundle of`).value)).toEqual(['1', '50', '100'])
     expect(within(dialog).getByLabelText('Stock').disabled).toBe(false)
     expect(within(dialog).getByLabelText('Stock').value).toBe('130')
-    expect(within(dialog).getByLabelText('Price (₹)', { exact: false }).disabled).toBe(true)
+    expect(within(dialog).getByLabelText(/^Price \(₹\)/).disabled).toBe(true)
   })
 
   it('edits options and saves price = lowest option, stock = the one number typed, ids kept', async () => {
@@ -266,8 +266,8 @@ describe('admin product form: options', () => {
     await user.click(within(dialog).getByLabelText('Remove option 3'))
     await user.click(within(dialog).getByLabelText('Remove option 2'))
     await user.click(within(dialog).getByLabelText('Remove option 1'))
-    await user.clear(within(dialog).getByLabelText('Price (₹)', { exact: false }))
-    await user.type(within(dialog).getByLabelText('Price (₹)', { exact: false }), '99')
+    await user.clear(within(dialog).getByLabelText(/^Price \(₹\)/))
+    await user.type(within(dialog).getByLabelText(/^Price \(₹\)/), '99')
     await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }))
     expect(dbCalls[0].row.variants).toEqual([])
     expect(dbCalls[0].row.price).toBe(99)
