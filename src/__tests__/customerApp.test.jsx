@@ -86,6 +86,16 @@ describe('bottom tab bar', () => {
     }
   })
 
+  it('starts the switch animation only after the first tab change', () => {
+    at('/products')
+    const bar = document.querySelector('nav')
+    expect(bar.className).not.toContain('nav-anim')
+    fireEvent.click(screen.getByRole('link', { name: /Cart/ }))
+    expect(bar.className).toContain('nav-anim')
+    expect(bar.querySelector('.tabbar-bubble-body')).toBeTruthy()
+    expect(current()).toEqual(['Cart'])
+  })
+
   it('shows how many items are in the cart', () => {
     cart.cartCount = 3
     at('/products')

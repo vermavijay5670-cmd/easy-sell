@@ -12,7 +12,7 @@ export function CartProvider({ children }) {
   const { customer } = useCustomerAuth()
   const { t } = useLang()
   const tRef = useRef(t) // the toasts below live inside callbacks, so always read the current language
-  tRef.current = t
+  useEffect(() => { tRef.current = t })
   const [cart, setCart] = useState(() => {
     try {
       const saved = localStorage.getItem('greenbasket-cart')
@@ -68,6 +68,7 @@ export function CartProvider({ children }) {
     }
 
     if (!changed) return
+    // oxlint-disable-next-line react/set-state-in-effect -- syncs the saved cart with the live shop data and shows the toasts below
     setCart(next)
     if (removed.length) toast.error(tRef.current('No longer available, removed from cart: {list}', { list: removed.join(', ') }), { duration: 5000 })
     if (adjusted.length) toast(tRef.current('Quantity reduced to available stock: {list}', { list: adjusted.join(', ') }), { duration: 5000 })

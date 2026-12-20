@@ -5,10 +5,6 @@ import { ShoppingBag, Package, DollarSign, Archive } from 'lucide-react'
 export default function AdminDashboard() {
   const [stats, setStats] = useState({ total: 0, pending: 0, revenue: 0, products: 0 })
 
-  useEffect(() => {
-    fetchStats()
-  }, [])
-
   const fetchStats = async () => {
     try {
       // preferred: computed in the database (needs supabase-migration-admin-orders.sql)
@@ -39,6 +35,11 @@ export default function AdminDashboard() {
       console.error('Stats error:', err)
     }
   }
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- loads the numbers from the server
+    fetchStats()
+  }, [])
 
   const statCards = [
     { label: 'Total Orders', value: stats.total, icon: <ShoppingBag className="w-6 h-6" />, color: 'text-blue-600 bg-blue-50' },

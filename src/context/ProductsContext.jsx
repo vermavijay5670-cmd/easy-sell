@@ -45,6 +45,7 @@ export function ProductsProvider({ children }) {
     }
   }, [])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- loads the product list when the app starts
   useEffect(() => { refresh() }, [refresh])
 
   // pick up the admin's stock/price changes when a customer returns to the tab

@@ -3,7 +3,8 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach } from 'vitest'
 import { parseMedia, isValidMediaUrl, photosOf, storagePathOf } from '../lib/media'
-import ProductGallery, { galleryItems } from '../components/ProductGallery'
+import ProductGallery from '../components/ProductGallery'
+import { galleryItems } from '../lib/media'
 
 afterEach(cleanup)
 

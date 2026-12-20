@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
@@ -46,6 +46,32 @@ describe('admin layout', () => {
     expect(screen.getByText('products page')).toBeTruthy()
     await user.click(screen.getAllByRole('link', { name: 'Delivery Agents' })[0])
     expect(screen.getByText('delivery page')).toBeTruthy()
+  })
+
+  it('moves the highlight pill to the new section and only animates after the first switch', async () => {
+    const user = userEvent.setup()
+    setup('/admin/orders')
+    const aside = document.querySelector('aside')
+    const pill = () => aside.querySelector('.sidebar-pill')
+    expect(aside.className).not.toContain('nav-anim') // nothing plays on first load
+    const before = parseFloat(pill().style.top)
+    await user.click(screen.getAllByRole('link', { name: 'Manage Products' })[0])
+    expect(parseFloat(pill().style.top)).toBeGreaterThan(before) // moved down one row
+    expect(pill().textContent).toContain('Manage Products')
+    expect(aside.className).toContain('nav-anim')
+    await user.click(screen.getAllByRole('link', { name: 'Dashboard' })[0])
+    expect(parseFloat(pill().style.top)).toBeLessThan(before) // and back up past the start
+    expect(pill().textContent).toContain('Dashboard')
+  })
+
+  it('animates the phone tab bar only after a section was switched', async () => {
+    const user = userEvent.setup()
+    setup('/admin/orders')
+    const bar = document.querySelector('nav[aria-label="Admin menu"]')
+    expect(bar.className).not.toContain('nav-anim')
+    await user.click(within(bar).getByRole('link', { name: 'Settings' }))
+    expect(bar.className).toContain('nav-anim')
+    expect(bar.querySelectorAll('.tabbar-icon-drop')).toHaveLength(1) // only the tab that was left drops back
   })
 
   it('logs out and returns to the admin login', async () => {

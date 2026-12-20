@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
-import { agentRpc, getToken, setToken, isSessionError } from '../lib/delivery'
+import { agentRpc, getToken, setToken, isSessionError, uploadKycPhotos, lastFour } from '../lib/delivery'
 
 const DeliveryAuthContext = createContext(null)
 
@@ -28,6 +28,7 @@ export function DeliveryAuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- loads the agent's profile from the server when the app starts
     if (getToken()) refreshProfile()
   }, [refreshProfile])
 
@@ -47,11 +48,14 @@ export function DeliveryAuthProvider({ children }) {
     setProfile(null)
   }
 
-  // aadhaar / front / back are left out (null) when the agent keeps the ones already on file
+  // aadhaar / front / back are left out (null) when the agent keeps the ones already on file.
+  // The full Aadhaar number never leaves the phone: only its last 4 digits are sent. The photos are uploaded
+  // straight to the private bucket first and only their file names are saved with the profile.
   const saveProfile = async ({ name, phone, address, vehicle, aadhaar = null, front = null, back = null, consent = false }) => {
+    const photos = front || back ? await uploadKycPhotos({ front, back }) : { front: null, back: null }
     const p = await agentRpc('delivery_save_profile', {
       p_name: name, p_phone: phone, p_address: address, p_vehicle: vehicle,
-      p_aadhaar: aadhaar, p_front: front, p_back: back, p_consent: consent,
+      p_aadhaar_last4: aadhaar ? lastFour(aadhaar) : null, p_front: photos.front, p_back: photos.back, p_consent: consent,
     })
     setProfile(p)
     return p

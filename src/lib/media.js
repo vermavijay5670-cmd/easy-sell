@@ -64,3 +64,16 @@ export function storagePathOf(url, bucket) {
   if (typeof url !== 'string' || !url.includes(marker)) return null
   return decodeURIComponent(url.split(marker)[1].split('?')[0])
 }
+
+// Everything the product page can show: the photos, then the optional video / photo link.
+export function galleryItems(product) {
+  const items = photosOf(product).map(url => ({ type: 'photo', url }))
+  const media = parseMedia(product?.media_url)
+  if (!media) return items
+  if (media.kind === 'image') {
+    if (!items.some(i => i.url === media.url)) items.push({ type: 'photo', url: media.url })
+  } else {
+    items.push({ type: media.kind, ...media })
+  }
+  return items
+}

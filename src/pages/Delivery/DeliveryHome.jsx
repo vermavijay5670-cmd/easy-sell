@@ -234,6 +234,7 @@ function OrdersTab({ onSessionExpired, refreshProfile }) {
 
   // load now, and again whenever the agent comes back to the page (new orders may have been assigned)
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- loads the orders from the server
     load()
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
     document.addEventListener('visibilitychange', onVisible)

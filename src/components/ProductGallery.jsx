@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Play, ExternalLink } from 'lucide-react'
-import { parseMedia, photosOf } from '../lib/media'
+import { galleryItems } from '../lib/media'
 import { useLang } from '../context/LanguageContext'
 
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
@@ -14,19 +14,6 @@ const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
   <text x="300" y="240" font-size="14" text-anchor="middle" fill="#96ae9c" font-family="sans-serif">No image available</text>
 </svg>
 `)
-
-// Everything the product page can show: the photos, then the optional video / photo link.
-export function galleryItems(product) {
-  const items = photosOf(product).map(url => ({ type: 'photo', url }))
-  const media = parseMedia(product?.media_url)
-  if (!media) return items
-  if (media.kind === 'image') {
-    if (!items.some(i => i.url === media.url)) items.push({ type: 'photo', url: media.url })
-  } else {
-    items.push({ type: media.kind, ...media })
-  }
-  return items
-}
 
 function Thumb({ item, index, total, active, onClick, name }) {
   const { t } = useLang()

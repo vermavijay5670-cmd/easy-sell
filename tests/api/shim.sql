@@ -13,9 +13,13 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authen
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated;
 -- storage + pg_net stand-ins
 CREATE SCHEMA storage;
-CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean);
-CREATE TABLE storage.objects (id serial PRIMARY KEY, bucket_id text);
+CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+CREATE TABLE storage.objects (id serial PRIMARY KEY, bucket_id text, name text, UNIQUE (bucket_id, name));
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- like Supabase: the roles may touch the table, row level security decides which rows
+GRANT USAGE ON SCHEMA storage TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO anon, authenticated;
+GRANT USAGE ON SEQUENCE storage.objects_id_seq TO anon, authenticated;
 CREATE SCHEMA net; CREATE SCHEMA extensions;
 CREATE TABLE net.calls(n serial, body jsonb);
 CREATE FUNCTION net.http_post(url text, body jsonb DEFAULT '{}', params jsonb DEFAULT '{}', headers jsonb DEFAULT '{}', timeout_milliseconds int DEFAULT 5000) RETURNS bigint LANGUAGE plpgsql AS $$ BEGIN INSERT INTO net.calls(body) VALUES (body); RETURN 1; END $$;

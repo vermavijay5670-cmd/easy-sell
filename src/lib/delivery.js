@@ -101,3 +101,91 @@ export async function fileToJpegDataUrl(file) {
     URL.revokeObjectURL(url)
   }
 }
+
+/* ───────────────────────── Aadhaar photos: private storage ─────────────────────────
+   The two card photos are never kept in the database. They go to the private bucket "delivery-kyc"
+   (no public links). An agent uploads with a one-time ticket; the admin opens a photo through a link that
+   stops working after about a minute. Only the LAST 4 DIGITS of the number are ever sent to the server. */
+export const KYC_BUCKET = 'delivery-kyc'
+const SIGNED_URL_SECONDS = 60
+
+// the only part of the Aadhaar number that leaves the phone
+export const lastFour = (value) => cleanAadhaar(value).slice(-4)
+
+// "data:image/jpeg;base64,...." -> a JPEG file to upload
+export function dataUrlToBlob(dataUrl) {
+  const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl || '')
+  if (!match) throw new Error('This photo could not be used. Please take it again.')
+  const bytes = Uint8Array.from(atob(match[1]), c => c.charCodeAt(0))
+  return new Blob([bytes], { type: 'image/jpeg' })
+}
+
+const randomHex = (bytes = 16) => {
+  const buf = new Uint8Array(bytes)
+  ;(globalThis.crypto || window.crypto).getRandomValues(buf)
+  return Array.from(buf, b => b.toString(16).padStart(2, '0')).join('')
+}
+
+// Agent: asks for a one-time ticket, then uploads the photos that were given. Returns the file names to save
+// with the profile ({ front, back }, null where no new photo was given).
+export async function uploadKycPhotos({ front = null, back = null }) {
+  const { agent_id: agentId, ticket } = await agentRpc('delivery_kyc_ticket')
+  const saved = { front: null, back: null }
+  for (const [side, dataUrl] of [['front', front], ['back', back]]) {
+    if (!dataUrl) continue
+    const path = `${agentId}/${ticket}-${side}.jpg`
+    const { error } = await supabase.storage.from(KYC_BUCKET).upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: false })
+    if (error) throw new Error('The photo could not be uploaded. Please check your internet and try again.')
+    saved[side] = path
+  }
+  return saved
+}
+
+// Admin: short-lived links for the photos that are in storage -> { front, back }
+export async function kycPhotoUrls({ front_path: front, back_path: back }) {
+  const paths = [front, back].filter(Boolean)
+  const urls = { front: '', back: '' }
+  if (!paths.length) return urls
+  const { data, error } = await supabase.storage.from(KYC_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS)
+  if (error) throw error
+  for (const item of data || []) {
+    if (item.path === front) urls.front = item.signedUrl || ''
+    if (item.path === back) urls.back = item.signedUrl || ''
+  }
+  return urls
+}
+
+// Admin: a fresh link that makes the browser save the photo as a file
+export async function kycDownloadUrl(path, filename) {
+  const { data, error } = await supabase.storage.from(KYC_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS, { download: filename })
+  if (error) throw error
+  return data.signedUrl
+}
+
+// Admin: deletes files from the bucket (used for leftovers and when the details are erased)
+export async function removeKycFiles(paths) {
+  if (!paths?.length) return
+  const { error } = await supabase.storage.from(KYC_BUCKET).remove(paths)
+  if (error) throw error
+}
+
+// Admin: deletes every photo in an agent's folder
+export async function removeAgentKycFiles(agentId) {
+  const { data, error } = await supabase.storage.from(KYC_BUCKET).list(agentId, { limit: 1000 })
+  if (error) throw error
+  await removeKycFiles((data || []).filter(f => f.name).map(f => `${agentId}/${f.name}`))
+}
+
+// Admin: photos saved by an older version are still in the database as text. Uploads them to the private bucket
+// and returns their new file names ({ front, back }, null for a side that is not in the database).
+export async function moveLegacyKycPhotos(agentId, { front_image: front, back_image: back }) {
+  const moved = { front: null, back: null }
+  for (const [side, dataUrl] of [['front', front], ['back', back]]) {
+    if (!dataUrl) continue
+    const path = `${agentId}/${randomHex()}-${side}.jpg`
+    const { error } = await supabase.storage.from(KYC_BUCKET).upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: false })
+    if (error) throw new Error('A photo could not be moved to storage. Please try again.')
+    moved[side] = path
+  }
+  return moved
+}

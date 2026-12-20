@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loader2, Package, Truck, LogOut, User } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -22,7 +22,7 @@ function Field({ id, label, error, hint, children }) {
 }
 
 // 10 digits, also accepting +91 / 0 in front and spaces or dashes
-export const cleanPhone = (value) => {
+const cleanPhone = (value) => {
   let d = String(value || '').replace(/\D/g, '')
   if (d.length === 12 && d.startsWith('91')) d = d.slice(2)
   else if (d.length === 11 && d.startsWith('0')) d = d.slice(1)
@@ -49,7 +49,8 @@ export default function Account() {
 
   // fill the form again when the login data arrives (or changes)
   const profileKey = customer ? JSON.stringify(fromProfile(customer)) : ''
-  useEffect(() => { if (customer) setForm(fromProfile(customer)) }, [profileKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [seenProfileKey, setSeenProfileKey] = useState(profileKey)
+  if (seenProfileKey !== profileKey) { setSeenProfileKey(profileKey); if (customer) setForm(fromProfile(customer)) }
 
   if (customerLoading) {
     return <div className="flex items-center justify-center min-h-[50vh] text-gray-400">{t('Loading...')}</div>

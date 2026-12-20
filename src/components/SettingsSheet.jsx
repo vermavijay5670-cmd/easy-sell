@@ -35,7 +35,9 @@ export default function SettingsSheet({ open, onClose }) {
   const navigate = useNavigate()
   const [view, setView] = useState('menu') // 'menu' | 'payment' | 'support' | 'about'
 
-  useEffect(() => { if (!open) setView('menu') }, [open])
+  // back to the menu whenever the sheet closes (state adjusted while rendering, no effect needed)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) { setWasOpen(open); if (!open) setView('menu') }
 
   useEffect(() => {
     if (!open) return

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useProducts } from '../context/ProductsContext'
 import ProductCard from '../components/ProductCard'
@@ -36,10 +36,10 @@ export default function Products() {
   })
   const [sort, setSort]         = useState('default')
 
-  useEffect(() => {
-    const cat = searchParams.get('category')
-    if (cat) setCategory(cat)
-  }, [searchParams])
+  // follow a ?category= link (state adjusted while rendering, no effect needed)
+  const urlCategory = searchParams.get('category')
+  const [seenUrlCategory, setSeenUrlCategory] = useState(urlCategory)
+  if (seenUrlCategory !== urlCategory) { setSeenUrlCategory(urlCategory); if (urlCategory) setCategory(urlCategory) }
 
   const handleCategorySelect = (cat) => {
     setCategory(cat)

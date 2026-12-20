@@ -17,7 +17,7 @@ const client = (who) => createClient(`http://localhost:${PORT}`, 'anon-key', {
 const anon = client(null), alice = client('alice'), bob = client('bob'), admin = client('admin')
 
 let pass = 0, fail = 0
-const check = (name, cond, extra = '') => { cond ? pass++ : fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '   <-- ' + extra}`) }
+const check = (name, cond, extra = '') => { if (cond) pass++; else fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '   <-- ' + extra}`) }
 const stockOf = async (id) => (await admin.from('products').select('stock').eq('id', id).single()).data.stock
 const mkOrder = (user, items, over = {}) => ({
   id: crypto.randomUUID(), user_id: ids[user], customer_name: user, email: `${user}@x.com`, phone: '9876543210',

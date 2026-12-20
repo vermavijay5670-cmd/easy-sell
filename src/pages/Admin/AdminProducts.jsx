@@ -32,7 +32,7 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
   const photosRef = useRef(photos)
-  photosRef.current = photos
+  useEffect(() => { photosRef.current = photos })
 
   // free the temporary previews when the form closes
   useEffect(() => () => { photosRef.current.forEach(p => { if (p.file) URL.revokeObjectURL(p.preview) }) }, [])
@@ -281,8 +281,6 @@ export default function AdminProducts() {
   const [query, setQuery] = useState('')
   const [catFilter, setCatFilter] = useState('all')
 
-  useEffect(() => { fetchProducts() }, [])
-
   const fetchProducts = async () => {
     setLoading(true)
     const { data, error } = await supabase.from('products').select('*').order('id')
@@ -290,6 +288,9 @@ export default function AdminProducts() {
     setProductList(data || [])
     setLoading(false)
   }
+
+  // oxlint-disable-next-line react/set-state-in-effect -- loads the product list from the server
+  useEffect(() => { fetchProducts() }, [])
 
   const afterChange = async () => {
     setModal(null)

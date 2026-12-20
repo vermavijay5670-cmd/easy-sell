@@ -87,8 +87,9 @@ export default function Checkout() {
   }, [customer])
 
   // Prefill name/email for logged-in customers
-  useEffect(() => {
-    if (!customer) return
+  const [prefilledFor, setPrefilledFor] = useState(null)
+  if (customer && prefilledFor !== customer) {
+    setPrefilledFor(customer)
     setForm(prev => ({
       ...prev,
       fullName: prev.fullName || customer.user_metadata?.full_name || '',
@@ -100,7 +101,7 @@ export default function Checkout() {
       pincode: prev.pincode || customer.user_metadata?.pincode || '',
       landmark: prev.landmark || customer.user_metadata?.landmark || '',
     }))
-  }, [customer])
+  }
 
   if (customerLoading) {
     return <div className="flex items-center justify-center min-h-[50vh] text-gray-400">{t('Loading...')}</div>

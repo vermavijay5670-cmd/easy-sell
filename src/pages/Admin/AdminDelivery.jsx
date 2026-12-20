@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Plus, Copy, MessageCircle, Phone, MapPin, Truck, KeyRound, Power, Trash2, ChevronDown, ChevronUp, RefreshCw, Loader2, X, Wand2, UserCheck, ShieldCheck, Eye, EyeOff, Download } from 'lucide-react'
+import { Plus, Copy, MessageCircle, Phone, MapPin, Truck, KeyRound, Power, Trash2, ChevronDown, ChevronUp, RefreshCw, Loader2, X, Wand2, UserCheck, ShieldCheck, Eye, EyeOff, Download, Lock } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useSettings } from '../../context/SettingsContext'
-import { generatePassword, formatDateTime, shortId, formatAadhaar, maskAadhaar } from '../../lib/delivery'
+import { generatePassword, formatDateTime, shortId, maskAadhaar, kycPhotoUrls, kycDownloadUrl, removeKycFiles, removeAgentKycFiles, moveLegacyKycPhotos } from '../../lib/delivery'
 
 const inputClass = 'w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400'
 const STATUS_COLORS = {
@@ -65,6 +65,7 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
   const [busy, setBusy] = useState(false)
   const [kycShown, setKycShown] = useState(false)
   const [kyc, setKyc] = useState(null)          // the Aadhaar details, only held in memory while the panel is open
+  const [photoUrls, setPhotoUrls] = useState({ front: '', back: '' }) // short-lived links to the photos in private storage
   const [kycLoading, setKycLoading] = useState(false)
   const [confirmErase, setConfirmErase] = useState(false)
 
@@ -107,12 +108,21 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
     })
   }
 
+  // loads the Aadhaar record and the short-lived photo links (they stop working after about a minute)
+  const loadKyc = async () => {
+    const data = await rpc('admin_get_delivery_kyc', { p_agent: agent.id })
+    setKyc(data)
+    setPhotoUrls(data ? await kycPhotoUrls(data) : { front: '', back: '' })
+    // an older photo that was replaced is still in the agent's folder: remove it now
+    if (data?.extra_files?.length) removeKycFiles(data.extra_files).catch(() => { /* tried again next time */ })
+  }
+
   const toggleKyc = async () => {
-    if (kycShown) { setKycShown(false); setKyc(null); setConfirmErase(false); return }
+    if (kycShown) { setKycShown(false); setKyc(null); setPhotoUrls({ front: '', back: '' }); setConfirmErase(false); return }
     setKycShown(true)
     setKycLoading(true)
     try {
-      setKyc(await rpc('admin_get_delivery_kyc', { p_agent: agent.id }))
+      await loadKyc()
     } catch (err) {
       toast.error(err.message || 'Could not open the Aadhaar details')
       setKycShown(false)
@@ -121,15 +131,34 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
     }
   }
 
+  const downloadPhoto = async (key) => {
+    try {
+      window.location.assign(await kycDownloadUrl(kyc[`${key}_path`], `aadhaar-${agent.login_id}-${key}.jpg`))
+    } catch (err) {
+      toast.error(err.message || 'Could not download the photo')
+    }
+  }
+
+  // photos saved by an older version are still inside the database: move them to the private bucket
+  const moveLegacy = () => run(async () => {
+    const moved = await moveLegacyKycPhotos(agent.id, kyc)
+    await rpc('admin_set_delivery_kyc_paths', { p_agent: agent.id, p_front: moved.front, p_back: moved.back })
+    await loadKyc()
+    toast.success('Photos moved to private storage')
+  })
+
+  // the photo files are deleted first: if that fails nothing is erased and you can simply try again
   const eraseKyc = () => run(async () => {
+    await removeAgentKycFiles(agent.id)
     await rpc('admin_delete_delivery_kyc', { p_agent: agent.id })
     toast.success('Aadhaar details erased')
-    setKycShown(false); setKyc(null); setConfirmErase(false)
+    setKycShown(false); setKyc(null); setPhotoUrls({ front: '', back: '' }); setConfirmErase(false)
     onChanged()
   })
 
   const remove = () => run(async () => {
     await rpc('admin_delete_delivery_agent', { p_agent: agent.id })
+    await removeAgentKycFiles(agent.id).catch(() => { /* nothing else points at them; they can be deleted in Storage */ })
     toast.success('Agent deleted')
     onChanged()
   })
@@ -206,23 +235,37 @@ function AgentCard({ agent, refreshKey, onChanged, onCredentials }) {
           <div className="mt-3 bg-slate-50 border border-slate-200 rounded-xl p-3" aria-label={`Aadhaar details of ${agent.login_id}`}>
             {kycLoading ? <p className="text-sm text-gray-400">Opening...</p> : !kyc ? <p className="text-sm text-gray-500">No Aadhaar details on file.</p> : (
               <>
-                <p className="text-sm text-gray-700">Aadhaar number: <span className="font-mono font-bold tracking-wider">{formatAadhaar(kyc.aadhaar_number)}</span></p>
-                <p className="text-xs text-gray-400 mb-2">Saved {formatDateTime(kyc.updated_at)}. Please keep these private.</p>
+                <p className="text-sm text-gray-700">Aadhaar number: <span className="font-mono font-bold tracking-wider">{maskAadhaar(kyc.aadhaar_last4)}</span></p>
+                <p className="text-xs text-gray-400 mb-2 flex items-center gap-1"><Lock className="w-3 h-3 shrink-0" /> Only the last 4 digits are kept; the full number is not stored anywhere. Saved {formatDateTime(kyc.updated_at)}. Please keep the photos private.</p>
+                {(kyc.front_image || kyc.back_image) && (
+                  <div className="mb-3 bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-xs text-amber-900 flex flex-wrap items-center gap-2">
+                    <span className="flex-1 min-w-[12rem]">These photos are still saved inside the database (older version). Move them to private storage.</span>
+                    <button onClick={moveLegacy} disabled={busy} className="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-3 py-1.5 rounded-lg disabled:opacity-60">Move photos to private storage</button>
+                  </div>
+                )}
                 <div className="grid sm:grid-cols-2 gap-3">
-                  {[['front', 'Front', kyc.front_image], ['back', 'Back', kyc.back_image]].map(([key, label, src]) => (
-                    <figure key={key}>
-                      <img src={src} alt={`Aadhaar ${label.toLowerCase()} of ${agent.login_id}`} className="w-full max-h-72 object-contain rounded-lg border border-gray-200 bg-white" />
-                      <figcaption className="flex items-center gap-2 text-xs text-gray-500 mt-1">
-                        {label}
-                        <a href={src} download={`aadhaar-${agent.login_id}-${key}.jpg`} className="ml-auto inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline"><Download className="w-3 h-3" /> Download</a>
-                      </figcaption>
-                    </figure>
-                  ))}
+                  {[['front', 'Front'], ['back', 'Back']].map(([key, label]) => {
+                    const legacy = kyc[`${key}_image`]
+                    const src = legacy || photoUrls[key]
+                    return (
+                      <figure key={key}>
+                        {src
+                          ? <img src={src} alt={`Aadhaar ${label.toLowerCase()} of ${agent.login_id}`} className="w-full max-h-72 object-contain rounded-lg border border-gray-200 bg-white" />
+                          : <div className="w-full h-24 grid place-items-center text-xs text-gray-400 rounded-lg border border-dashed border-gray-300 bg-white">No {label.toLowerCase()} photo</div>}
+                        <figcaption className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                          {label}
+                          {src && (legacy
+                            ? <a href={legacy} download={`aadhaar-${agent.login_id}-${key}.jpg`} className="ml-auto inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline"><Download className="w-3 h-3" /> Download</a>
+                            : <button type="button" onClick={() => downloadPhoto(key)} className="ml-auto inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline"><Download className="w-3 h-3" /> Download</button>)}
+                        </figcaption>
+                      </figure>
+                    )
+                  })}
                 </div>
                 <div className="mt-3">
                   {confirmErase ? (
                     <span className="inline-flex flex-wrap items-center gap-2 text-xs">
-                      <span className="text-red-700 font-medium">Erase the number and both photos for good?</span>
+                      <span className="text-red-700 font-medium">Erase the Aadhaar details and both photos for good?</span>
                       <button onClick={eraseKyc} disabled={busy} className="bg-red-600 hover:bg-red-700 text-white font-semibold px-3 py-1.5 rounded-lg disabled:opacity-60">Yes, erase</button>
                       <button onClick={() => setConfirmErase(false)} className="border border-gray-300 text-gray-700 font-semibold px-3 py-1.5 rounded-lg">No</button>
                     </span>
@@ -315,6 +358,7 @@ export default function AdminDelivery() {
     }
   }, [])
 
+  // oxlint-disable-next-line react/set-state-in-effect -- loads agents and orders from the server
   useEffect(() => { loadAll() }, [loadAll])
 
   const agentById = useMemo(() => Object.fromEntries((agents || []).map(a => [a.id, a])), [agents])
