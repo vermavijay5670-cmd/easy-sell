@@ -3,38 +3,37 @@ import { supabase, supabaseConfigured } from '../lib/supabase'
 
 const SettingsContext = createContext()
 
-// Default shop categories for punched/perforated metal plates.
+// Default shop categories (used until the admin saves their own in Admin -> Shop Settings).
 // `id` is what products store, so it never changes once created; only name/icon can be edited.
 export const DEFAULT_CATEGORIES = [
-  { id: 'round-plates', name: 'Round Punched Plates', icon: '⭕' },
-  { id: 'square-plates', name: 'Square Punched Plates', icon: '⬜' },
-  { id: 'rectangular-plates', name: 'Rectangular Plates', icon: '▬' },
-  { id: 'custom-shapes', name: 'Custom Shapes', icon: '🔷' },
-  { id: 'fine-mesh', name: 'Fine Mesh / Micro Holes', icon: '🔲' },
-  { id: 'heavy-duty', name: 'Heavy Duty / Thick Gauge', icon: '🏗️' },
-  { id: 'stainless-steel', name: 'Stainless Steel', icon: '✨' },
-  { id: 'mild-steel', name: 'Mild Steel', icon: '🔩' },
-  { id: 'aluminium', name: 'Aluminium Plates', icon: '🪙' },
+  { id: 'vegetables', name: 'Vegetables', icon: '🥦' },
+  { id: 'fruits', name: 'Fruits', icon: '🍎' },
+  { id: 'dairy', name: 'Dairy Products', icon: '🥛' },
+  { id: 'bakery', name: 'Cakes & Bakery', icon: '🍞' },
+  { id: 'dry-fruits', name: 'Dry Fruits', icon: '🥜' },
+  { id: 'groceries', name: 'Groceries', icon: '🛒' },
+  { id: 'paper-plates', name: 'Paper Plates', icon: '🍽️' },
+  { id: 'household', name: 'Household', icon: '🏠' },
 ]
 
 // Editable texts of the home page (Admin -> Shop Settings -> Home Page Text).
 // A blank field falls back to these built-in texts. `{shop}` in the "Why choose" title becomes the shop name.
 export const DEFAULT_HOME = {
   hero_button: 'Browse Products',
-  hero_call_button: 'Call for Bulk Quotes',
-  categories_title: 'Shop by Type',
-  categories_subtitle: 'Browse by hole pattern, material or gauge',
-  featured_title: 'Popular Plates',
-  featured_subtitle: 'Top-selling sizes & materials from our stock',
+  hero_call_button: 'Call to Order',
+  categories_title: 'Shop by Category',
+  categories_subtitle: 'Browse vegetables, dairy, plates and more',
+  featured_title: 'Popular Products',
+  featured_subtitle: 'Customer favourites',
   why_title: 'Why Choose {shop}?',
-  why_subtitle: 'Industrial quality, delivered to your door',
+  why_subtitle: 'Everyday needs, delivered to your door',
   why_items: [
-    { title: 'Precision CNC Punching', desc: 'Every plate is punched on modern CNC punch-press machines guaranteeing ±0.1 mm hole accuracy and clean, burr-free edges.' },
-    { title: 'Certified Materials', desc: 'We source IS-certified mild steel, 304/316 stainless steel and 5052 aluminium, with material test reports (MTR) on request.' },
-    { title: 'Fast Turnaround', desc: 'Standard sheets ship within 2 days. Custom-cut or coated orders within 5 business days. We deliver pan-India by courier or transport.' },
+    { title: 'Fresh Every Day', desc: 'Vegetables, milk and other fresh items, chosen with care and delivered to your door.' },
+    { title: 'Pay on Delivery', desc: 'Order online and pay in cash when your order arrives. Track your order any time.' },
+    { title: 'Bulk Orders for Parties', desc: 'Planning a function or an event? Paper plates and daily needs in bulk. Call us for the best rate.' },
   ],
-  cta_title: 'Need a Custom Order?',
-  cta_text: 'Custom hole size, sheet dimension, material grade or finish? We handle one-offs and large volume runs.',
+  cta_title: 'Planning a Party or Bulk Order?',
+  cta_text: 'Need plates, vegetables or daily needs in large quantity? Call us for the best rate.',
   cta_button: 'Browse Catalogue',
   reviews_title: 'What Our Clients Say',
 }
@@ -57,9 +56,9 @@ export const mergeHome = (v) => {
 }
 
 export const DEFAULT_SETTINGS = {
-  hero_badge: '🏭 Industrial-Grade Punched Plates',
-  hero_title: 'Precision Punched Metal Plates\nfor Every Application',
-  hero_subtitle: 'High-quality perforated metal plates in stainless steel, mild steel & aluminium. Available in round, square and rectangular hole patterns. Bulk orders welcome.',
+  hero_badge: '🛒 Fresh every day · Pay on delivery',
+  hero_title: 'Fresh Groceries & Daily Needs\nDelivered to Your Door',
+  hero_subtitle: 'Vegetables, pure milk, mushrooms, paper plates for parties and more. Order online and pay when it arrives.',
   categories: DEFAULT_CATEGORIES,
   shop_name: 'Easy-Sell',
   phone: '',
@@ -70,7 +69,7 @@ export const DEFAULT_SETTINGS = {
   whatsapp: '',
   testimonials: [], // [{ name, city, text, stars }] - real reviews added by the admin
   home_content: DEFAULT_HOME,
-  tagline: 'Premium perforated metal plates & sheets in various hole sizes, patterns and materials. Industrial supply for filtration, construction, architecture and manufacturing.',
+  tagline: 'Fresh vegetables, pure milk and daily needs, delivered to your door.',
 }
 const FIELDS = Object.keys(DEFAULT_SETTINGS)
 const CACHE_KEY = 'shop-settings'

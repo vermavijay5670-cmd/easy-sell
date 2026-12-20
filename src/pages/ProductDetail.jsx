@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useProducts } from '../context/ProductsContext'
 import { useCart } from '../context/CartContext'
-import { Plus, Minus, ShoppingCart, ArrowLeft, Ruler, Shield, Layers, CheckCircle } from 'lucide-react'
+import { Plus, Minus, ShoppingCart, ArrowLeft, CheckCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import ProductGallery from '../components/ProductGallery'
 import FavouriteButton from '../components/FavouriteButton'
@@ -14,12 +14,6 @@ import { siteOrigin } from '../lib/siteOrigin'
 import { photosOf } from '../lib/media'
 import { hasVariants, defaultVariant, cartKey, keyOf, priceRange, bundleOf, optionAvailable } from '../lib/variants'
 import PriceTag from '../components/PriceTag'
-
-const highlights = [
-  { icon: <Ruler className="w-4 h-4" />, text: 'CNC precision-punched' },
-  { icon: <Shield className="w-4 h-4" />, text: 'IS-certified material' },
-  { icon: <Layers className="w-4 h-4" />, text: 'Cut-to-size available' },
-]
 
 export default function ProductDetail() {
   const { t, localize } = useLang()
@@ -104,17 +98,7 @@ export default function ProductDetail() {
             </div>
             <p className="text-sm text-slate-400 mb-4 font-medium">{product.unit}</p>
 
-            <p className="text-slate-600 text-sm leading-relaxed mb-5">{localize(product, 'description')}</p>
-
-            {/* Highlights */}
-            <div className="flex flex-col gap-1.5 mb-6">
-              {highlights.map((h, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-slate-500">
-                  <span className="text-amber-500">{h.icon}</span>
-                  {t(h.text)}
-                </div>
-              ))}
-            </div>
+            <p className="text-slate-600 text-sm leading-relaxed mb-6">{localize(product, 'description')}</p>
 
             {/* Price */}
             <div className="flex items-center gap-3 mb-6">

@@ -207,7 +207,7 @@ function ProductModal({ product, onClose, onSaved, nextId, categories }) {
         </div>
 
         <div><label htmlFor="prod-1" className={label}>Name <span className="text-red-500">*</span></label>
-          <input id="prod-1" name="name" value={form.name} onChange={set} placeholder="e.g. Round Hole Punched Plate 2 mm SS304" className={input} /></div>
+          <input id="prod-1" name="name" value={form.name} onChange={set} placeholder="e.g. Fresh Tomatoes" className={input} /></div>
 
         <div className="grid grid-cols-2 gap-3">
           <div><label htmlFor="prod-2" className={label}>Category</label>

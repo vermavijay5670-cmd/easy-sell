@@ -31,7 +31,7 @@ export default function Products() {
     // only a category the shop really has gets its own address; anything else counts as the full list
     path: seoCategory ? `/products?category=${encodeURIComponent(seoCategory.id)}` : '/products',
     description: seoCategory
-      ? `Buy ${seoCategory.name} online from ${shopName}. Choose the size, hole pattern and material you need and order with delivery across India.`
+      ? `Buy ${seoCategory.name} online from ${shopName}. Fresh stock and clear prices. Order online and pay on delivery.`
       : `All products from ${shopName}: browse by category, compare sizes and prices, and order online.`,
   })
   const [sort, setSort]         = useState('default')
@@ -68,7 +68,7 @@ export default function Products() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <h1 className="text-2xl md:text-3xl font-bold text-white mb-1 flex items-center gap-3">
             <Package className="w-7 h-7 text-amber-400" />
-            {seoCategory ? t(seoCategory.name) : t('Punched Plate Catalogue')}
+            {seoCategory ? t(seoCategory.name) : t('All Products')}
           </h1>
           <p className="text-slate-400 text-sm">
             {t(filtered.length === 1 ? '{n} product found' : '{n} products found', { n: filtered.length })}

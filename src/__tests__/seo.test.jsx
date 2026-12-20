@@ -134,7 +134,7 @@ describe('product list', () => {
     render(at('/products?category=does-not-exist'))
     expect(canonical()).toBe(`${window.location.origin}/products`)
     expect(document.title).toBe('Products | Test Shop')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Punched Plate Catalogue')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('All Products')
   })
 })
 

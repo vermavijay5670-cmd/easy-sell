@@ -80,7 +80,7 @@ export default function Footer() {
           <Link to="/delivery" className="inline-flex items-center gap-1.5 hover:text-amber-400 transition-colors">
             <Truck className="w-3.5 h-3.5" /> {t('Delivery Login')}
           </Link>
-          <span>{t('Precision Punched Plates — Industrial Supply')}</span>
+          <span>{t('Fresh Groceries & Daily Needs')}</span>
         </div>
       </div>
     </footer>
