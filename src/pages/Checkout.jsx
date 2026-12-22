@@ -249,6 +249,10 @@ export default function Checkout() {
             </div>
           </div>
 
+          <p className="text-xs text-gray-500 text-center">
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-amber-700">{t('By placing your order you agree to our Terms & Conditions.')}</a>
+          </p>
+
           <button
             type="submit"
             disabled={loading}

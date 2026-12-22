@@ -1,5 +1,5 @@
 import { useLang } from '../context/LanguageContext'
-import { STATUS_STEPS } from '../lib/orderStatus'
+import { STATUS_STEPS, STATUS_INFO } from '../lib/orderStatus'
 
 const fmt = (d, locale = 'en-IN') =>
   new Date(d).toLocaleString(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })

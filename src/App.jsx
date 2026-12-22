@@ -27,6 +27,7 @@ import CustomerOrders from './pages/CustomerOrders'
 import TrackOrder from './pages/TrackOrder'
 import ResetPassword from './pages/ResetPassword'
 import NotFound from './pages/NotFound'
+import Terms from './pages/Terms'
 const Categories = lazy(() => import('./pages/Categories'))
 const Favourites = lazy(() => import('./pages/Favourites'))
 const Account = lazy(() => import('./pages/Account'))
@@ -82,6 +83,7 @@ function AppLayout() {
           <Route path="/my-orders" element={<CustomerOrders />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/track" element={<TrackOrder />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/delivery" element={<DeliveryLogin />} />
           <Route path="/delivery/home" element={<DeliveryHome />} />
           <Route path="/admin" element={<AdminLogin />} />

@@ -256,6 +256,9 @@ export default function CustomerLogin() {
             <button type="submit" disabled={loading} className="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
               {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Creating account...')}</> : t('Create Account')}
             </button>
+            <p className="text-center text-xs text-gray-400">
+              <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-amber-700">{t('By creating an account you agree to our Terms & Conditions.')}</a>
+            </p>
           </form>
         )}
 

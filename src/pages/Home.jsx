@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ShoppingBag, Shield, Star, Ruler, Zap, Settings, Phone, ChevronRight } from 'lucide-react'
+import { ShoppingBag, Star, Sprout, Banknote, PartyPopper, Phone, ChevronRight } from 'lucide-react'
 import { useProducts } from '../context/ProductsContext'
 import { useSettings } from '../context/SettingsContext'
 import ProductCard from '../components/ProductCard'
@@ -8,8 +8,8 @@ import { useSeo } from '../lib/useSeo'
 import { firstLine, organizationJsonLd } from '../lib/seoShared'
 import { siteOrigin } from '../lib/siteOrigin'
 
-// SVG punched-plate pattern for hero background
-function PunchedPattern() {
+// SVG dot pattern for the hero background
+function DotPattern() {
   return (
     <svg
       className="absolute inset-0 w-full h-full opacity-10 pointer-events-none"
@@ -25,10 +25,11 @@ function PunchedPattern() {
   )
 }
 
+// icons of the three "why choose us" cards, in card order (fresh, pay on delivery, bulk orders)
 const whyIcons = [
-  <Ruler key="r" className="w-7 h-7 text-amber-500" />,
-  <Shield key="s" className="w-7 h-7 text-amber-500" />,
-  <Zap key="z" className="w-7 h-7 text-amber-500" />,
+  <Sprout key="fresh" className="w-7 h-7 text-amber-500" />,
+  <Banknote key="cod" className="w-7 h-7 text-amber-500" />,
+  <PartyPopper key="bulk" className="w-7 h-7 text-amber-500" />,
 ]
 
 export default function Home() {
@@ -50,7 +51,7 @@ export default function Home() {
 
       {/* ── Hero ── */}
       <section className="relative bg-slate-900 text-white overflow-hidden min-h-[520px] flex items-center">
-        <PunchedPattern />
+        <DotPattern />
         {/* Amber gradient glow */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl" />
         <div className="absolute bottom-0 left-0 w-72 h-72 bg-amber-500/5 rounded-full blur-2xl" />
@@ -58,7 +59,6 @@ export default function Home() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28 w-full">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-sm px-4 py-1.5 rounded-full mb-6 backdrop-blur-sm">
-              <Settings className="w-4 h-4" />
               {t(settings.hero_badge)}
             </div>
             <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">

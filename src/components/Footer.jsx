@@ -77,9 +77,12 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="border-t border-slate-800 mt-12 pt-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
           <span>{t('© {YEAR} {shopName}. All rights reserved.', { YEAR, shopName })}</span>
-          <Link to="/delivery" className="inline-flex items-center gap-1.5 hover:text-amber-400 transition-colors">
-            <Truck className="w-3.5 h-3.5" /> {t('Delivery Login')}
-          </Link>
+          <span className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+            <Link to="/terms" className="hover:text-amber-400 transition-colors">{t('Terms & Conditions')}</Link>
+            <Link to="/delivery" className="inline-flex items-center gap-1.5 hover:text-amber-400 transition-colors">
+              <Truck className="w-3.5 h-3.5" /> {t('Delivery Login')}
+            </Link>
+          </span>
           <span>{t('Fresh Groceries & Daily Needs')}</span>
         </div>
       </div>

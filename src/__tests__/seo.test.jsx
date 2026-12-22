@@ -16,7 +16,7 @@ let productsState
 vi.mock('../context/SettingsContext', () => ({
   useSettings: () => ({
     shopName: 'Test Shop',
-    settings: { shop_name: 'Test Shop', hero_subtitle: 'Metal plates for every job.' },
+    settings: { shop_name: 'Test Shop', hero_subtitle: 'Fresh groceries for every home.' },
     categories: [{ id: 'all', name: 'All', icon: '' }, { id: 'mild-steel', name: 'Mild Steel', icon: '' }],
   }),
 }))
@@ -51,7 +51,7 @@ describe('page tags (useSeo)', () => {
   it('sets title, description, canonical, link-preview tags and structured data', () => {
     render(<Page title="Products" path="/products?category=mild-steel" jsonLd={{ '@type': 'Thing', name: 'a</script><b>' }} />)
     expect(document.title).toBe('Products | Test Shop')
-    expect(meta('meta[name=description]')).toBe('Metal plates for every job.')
+    expect(meta('meta[name=description]')).toBe('Fresh groceries for every home.')
     expect(document.head.querySelector('link[rel=canonical]').href).toBe(`${window.location.origin}/products?category=mild-steel`)
     expect(meta('meta[property="og:title"]')).toBe('Products | Test Shop')
     expect(meta('meta[property="og:image"]')).toBe(`${window.location.origin}/og-image.png`)

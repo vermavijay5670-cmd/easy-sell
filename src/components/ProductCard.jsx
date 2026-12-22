@@ -7,7 +7,7 @@ import FavouriteButton from './FavouriteButton'
 import { hasVariants, priceRange, listPrice, keyOf, optionAvailable } from '../lib/variants'
 import PriceTag from './PriceTag'
 
-// SVG thumbnail showing punched-hole pattern
+// SVG placeholder thumbnail shown until a photo is uploaded
 const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">
   <rect width="300" height="300" fill="#0c2d14"/>

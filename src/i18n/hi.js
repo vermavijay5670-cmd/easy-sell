@@ -1,6 +1,9 @@
 // Hindi texts for the website. The key is the exact English text; a text with no entry here stays in English.
 // Keep {placeholders} exactly as they are in the English text.
 export const hi = {
+  "Terms & Conditions": "नियम और शर्तें",
+  "By placing your order you agree to our Terms & Conditions.": "ऑर्डर देकर आप हमारे नियम और शर्तों से सहमत होते हैं।",
+  "By creating an account you agree to our Terms & Conditions.": "खाता बनाकर आप हमारे नियम और शर्तों से सहमत होते हैं।",
   "Vegetables": "सब्ज़ियाँ",
   "Fruits": "फल",
   "Dairy Products": "डेयरी प्रोडक्ट",

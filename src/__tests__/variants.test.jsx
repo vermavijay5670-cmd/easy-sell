@@ -34,7 +34,7 @@ import AdminProducts from '../pages/Admin/AdminProducts'
 
 // one stock (130 single units) shared by three options: a single piece, a bundle of 50, a bundle of 100
 const PLATE = {
-  id: 1, name: 'Punched Plate', category: 'plates', unit: '1x25', image: 'a.jpg', images: ['a.jpg'], active: true,
+  id: 1, name: 'Paper Plate', category: 'plates', unit: '1x25', image: 'a.jpg', images: ['a.jpg'], active: true,
   price: 15, stock: 130,
   variants: [
     { id: 'v1', label: '1 x 25', price: 15, bundle: 1 },
@@ -151,9 +151,9 @@ describe('cart with options', () => {
 
   it('follows the live shop: new price and stock, lines that no longer fit are trimmed or dropped', async () => {
     localStorage.setItem('greenbasket-cart', JSON.stringify([
-      { id: 1, variantId: 'v100', variant: '1x25 x 100', bundle: 100, name: 'Punched Plate', price: 600, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 1 },
-      { id: 1, variantId: 'v50', variant: '1x25 x 50', bundle: 50, name: 'Punched Plate', price: 337, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 2 },
-      { id: 1, variantId: 'gone', variant: '9 x 9', bundle: 9, name: 'Punched Plate', price: 1, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 1 },
+      { id: 1, variantId: 'v100', variant: '1x25 x 100', bundle: 100, name: 'Paper Plate', price: 600, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 1 },
+      { id: 1, variantId: 'v50', variant: '1x25 x 50', bundle: 50, name: 'Paper Plate', price: 337, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 2 },
+      { id: 1, variantId: 'gone', variant: '9 x 9', bundle: 9, name: 'Paper Plate', price: 1, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 1 },
     ]))
     // stock fell to 130 and the 100-bundle got cheaper: the first line fits (100), the next only has room for 0 more bundles of 50
     productsState = { live: true, products: [{ ...PLATE, variants: [one, b50, { ...b100, price: 650 }] }] }
@@ -164,8 +164,8 @@ describe('cart with options', () => {
 
   it('trims a line when the shared stock fell, and keeps the earlier lines first', async () => {
     localStorage.setItem('greenbasket-cart', JSON.stringify([
-      { id: 1, variantId: 'v50', variant: '1x25 x 50', bundle: 50, name: 'Punched Plate', price: 337, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 2 },
-      { id: 1, variantId: 'v1', variant: '1 x 25', bundle: 1, name: 'Punched Plate', price: 15, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 40 },
+      { id: 1, variantId: 'v50', variant: '1x25 x 50', bundle: 50, name: 'Paper Plate', price: 337, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 2 },
+      { id: 1, variantId: 'v1', variant: '1 x 25', bundle: 1, name: 'Paper Plate', price: 15, unit: '1x25', image: 'a.jpg', stock: 300, quantity: 40 },
     ]))
     productsState = { live: true, products: [{ ...PLATE, stock: 120 }] } // 100 for the bundles, 20 left for singles
     await mount()
@@ -186,7 +186,7 @@ describe('cart with options', () => {
     let skipped
     await act(async () => { skipped = cartApi.addItems([{ product: PLATE, variant: b100, quantity: 1 }, { product: PLATE, variant: b50, quantity: 1 }, { product: PLATE, variant: one, quantity: 40 }]) })
     expect(cartApi.cart.map(i => [i.variantId, i.quantity])).toEqual([['v100', 1], ['v1', 30]])
-    expect(skipped).toEqual(['Punched Plate (1x25 x 50)', 'Punched Plate (1 x 25) (only 30 available)'])
+    expect(skipped).toEqual(['Paper Plate (1x25 x 50)', 'Paper Plate (1 x 25) (only 30 available)'])
   })
 })
 
@@ -197,16 +197,16 @@ describe('admin product form: options', () => {
 
   it('lists a product with options by its lowest price, with one stock box for all of them', async () => {
     await open()
-    const row = editRow('Punched Plate')
+    const row = editRow('Paper Plate')
     expect(row.getByText('From')).toBeTruthy()
     expect(row.getByText('3 options')).toBeTruthy()
-    expect(row.getByLabelText('Stock for Punched Plate').value).toBe('130')
+    expect(row.getByLabelText('Stock for Paper Plate').value).toBe('130')
   })
 
   it('shows "Bundle of" instead of a stock box per option, and the stock stays one editable number', async () => {
     const user = userEvent.setup()
     await open()
-    await user.click(editRow('Punched Plate').getByTitle('Edit'))
+    await user.click(editRow('Paper Plate').getByTitle('Edit'))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Bundle of')).toBeTruthy()
     expect(within(dialog).queryByLabelText('Option 1 stock')).toBeNull()
@@ -219,7 +219,7 @@ describe('admin product form: options', () => {
   it('edits options and saves price = lowest option, stock = the one number typed, ids kept', async () => {
     const user = userEvent.setup()
     await open()
-    await user.click(editRow('Punched Plate').getByTitle('Edit'))
+    await user.click(editRow('Paper Plate').getByTitle('Edit'))
     const dialog = screen.getByRole('dialog')
     await user.clear(within(dialog).getByLabelText('Option 1 price'))
     await user.type(within(dialog).getByLabelText('Option 1 price'), '12')
@@ -261,7 +261,7 @@ describe('admin product form: options', () => {
     // now take every option off the other product
     cleanup(); dbCalls = []
     await open()
-    await user.click(editRow('Punched Plate').getByTitle('Edit'))
+    await user.click(editRow('Paper Plate').getByTitle('Edit'))
     dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByLabelText('Remove option 3'))
     await user.click(within(dialog).getByLabelText('Remove option 2'))
@@ -298,9 +298,9 @@ describe('admin product form: options', () => {
   it('the quick Save in the list saves the one stock number like any product', async () => {
     const user = userEvent.setup()
     await open()
-    await user.clear(screen.getByLabelText('Stock for Punched Plate'))
-    await user.type(screen.getByLabelText('Stock for Punched Plate'), '77')
-    await user.click(editRow('Punched Plate').getByRole('button', { name: /Save/ }))
+    await user.clear(screen.getByLabelText('Stock for Paper Plate'))
+    await user.type(screen.getByLabelText('Stock for Paper Plate'), '77')
+    await user.click(editRow('Paper Plate').getByRole('button', { name: /Save/ }))
     expect(dbCalls[0].row).toEqual({ stock: 77, active: true })
   })
 })
