@@ -6,6 +6,7 @@ import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
 import { INDIA_STATES } from '../lib/indiaStates'
+import LandmarkField from '../components/LandmarkField'
 
 const input = (error) => `w-full border rounded-xl px-3 py-2.5 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400 ${error ? 'border-red-400' : 'border-gray-300'}`
 
@@ -161,7 +162,7 @@ export default function Account() {
             </select>
           </Field>
           <Field id="acc-landmark" label={t('Landmark (optional)')}>
-            <input id="acc-landmark" name="landmark" value={form.landmark} onChange={set} maxLength={150} className={input(false)} />
+            <LandmarkField id="acc-landmark" value={form.landmark} onChange={(landmark) => setForm(prev => ({ ...prev, landmark }))} hint={`${form.city} ${form.pincode}`} inputClass={input(false)} />
           </Field>
         </section>
 

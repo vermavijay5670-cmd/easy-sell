@@ -24,7 +24,7 @@ run_sql() { psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f "$1" 2>&1 | grep -v -E "NOTI
 run_sql tests/api/shim.sql
 for f in supabase-schema supabase-migration-customer-auth supabase-migration-order-safety \
          supabase-migration-products supabase-migration-settings supabase-migration-admin-orders \
-         supabase-migration-customer-cancel supabase-migration-hardening supabase-migration-variants supabase-migration-delivery; do run_sql "$f.sql"; done
+         supabase-migration-customer-cancel supabase-migration-hardening supabase-migration-variants supabase-migration-delivery supabase-migration-mrp supabase-migration-reopen; do run_sql "$f.sql"; done
 # telegram migration with dummy values (pg_net is stubbed by shim.sql)
 sed -e "s/YOUR_PROJECT_REF/abc123/g; s/YOUR_WEBHOOK_SECRET/s3cret/g; s/^CREATE EXTENSION.*//" supabase-migration-telegram.sql > "$TMP/tg.sql"
 run_sql "$TMP/tg.sql"
@@ -50,3 +50,9 @@ echo "== delivery agents"
 OUT=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/api/delivery-check.sql 2>&1 | grep -E "PASS|FAIL" | sed 's/^.*NOTICE:  //')
 echo "$OUT"
 if echo "$OUT" | grep -q "^FAIL"; then echo "delivery checks FAILED"; exit 1; fi
+
+# the admin can always change a cancelled order (prints PASS / FAIL per rule)
+echo "== re-opening cancelled orders"
+OUT=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/api/reopen-check.sql 2>&1 | grep -E "PASS|FAIL" | sed 's/^.*NOTICE:  //')
+echo "$OUT"
+if echo "$OUT" | grep -q "^FAIL"; then echo "re-open checks FAILED"; exit 1; fi

@@ -4,6 +4,8 @@
 // correctly) and then wrapped in a PDF. The PDF library is loaded only when someone clicks
 // "Download Slip", so it doesn't slow the shop down for everyone else.
 
+import { parseLandmark } from './landmark'
+
 export const SLIP_STATUSES = ['confirmed', 'dispatched', 'delivered']
 
 // pending orders aren't confirmed yet, cancelled orders have nothing to show
@@ -40,7 +42,7 @@ export function slipData(order, shop = {}) {
     addressLines: [
       order.address,
       [order.city, order.pincode].filter(Boolean).join(' - '),
-      order.landmark ? `Near: ${order.landmark}` : '',
+      (() => { const lm = parseLandmark(order.landmark); return lm.text || lm.pin ? `Near: ${lm.text || 'map pin saved'}${lm.text && lm.pin ? ' (map pin saved)' : ''}` : '' })(),
     ].filter(Boolean),
     items,
     total: Number(order.total) || 0,

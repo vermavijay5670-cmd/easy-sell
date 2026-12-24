@@ -9,6 +9,7 @@ import { ShoppingBag, Loader2 } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
 import { keyOf } from '../lib/variants'
+import LandmarkField from '../components/LandmarkField'
 
 const INITIAL_FORM = {
   fullName: '', email: '', phone: '', address: '',
@@ -224,7 +225,17 @@ export default function Checkout() {
               <Field label={t('Phone Number')} type="tel" required placeholder="9876543210" {...fieldProps('phone')} />
               <Field label={t('City')} required placeholder={t('Bengaluru')} {...fieldProps('city')} />
               <Field label={t('Pincode')} required placeholder="560001" {...fieldProps('pincode')} />
-              <Field label={t('Landmark')} placeholder={t('Near MG Road Metro (Optional)')} {...fieldProps('landmark')} />
+              <div>
+                <label htmlFor="checkout-landmark" className="block text-sm font-medium text-gray-700 mb-1">{t('Landmark')}</label>
+                <LandmarkField
+                  id="checkout-landmark"
+                  value={form.landmark}
+                  onChange={(landmark) => setForm(prev => ({ ...prev, landmark }))}
+                  hint={`${form.city} ${form.pincode}`}
+                  placeholder={t('Near MG Road Metro (Optional)')}
+                  inputClass="w-full border rounded-xl px-3 py-2 text-sm bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400 transition border-gray-300"
+                />
+              </div>
             </div>
             <div className="mt-4">
               <Field label={t('Delivery Address')} required placeholder={t('House No., Street, Area')} as="textarea" {...fieldProps('address')} />

@@ -1,6 +1,22 @@
 // Hindi texts for the website. The key is the exact English text; a text with no entry here stays in English.
 // Keep {placeholders} exactly as they are in the English text.
 export const hi = {
+  "Choose location on map": "नक्शे पर जगह चुनें",
+  "Search a place or area": "जगह या इलाका खोजें",
+  "Use my current location": "मेरी मौजूदा लोकेशन इस्तेमाल करें",
+  "No place found. Try another name or tap the map.": "कोई जगह नहीं मिली। दूसरा नाम आज़माएँ या नक्शे पर टैप करें।",
+  "Search failed. Please check your internet.": "खोज नहीं हो सकी। कृपया इंटरनेट जाँचें।",
+  "Could not get your location. Please allow location access or tap the map.": "आपकी लोकेशन नहीं मिली। कृपया लोकेशन की अनुमति दें या नक्शे पर टैप करें।",
+  "Selected location": "चुनी हुई जगह",
+  "Drag the pin to adjust it. Check the name below, then confirm.": "पिन को खींचकर सही जगह पर लाएँ। नीचे नाम देखें, फिर पक्का करें।",
+  "Tap the map or drag the pin to your door or the nearest landmark.": "नक्शे पर टैप करें या पिन को अपने दरवाज़े या सबसे पास की पहचान वाली जगह तक खींचें।",
+  "Place name for the landmark": "लैंडमार्क के लिए जगह का नाम",
+  "Finding the place name…": "जगह का नाम खोजा जा रहा है…",
+  "Confirm location": "लोकेशन पक्की करें",
+  "Choose on map": "नक्शे से चुनें",
+  "Map pin saved": "नक्शे का पिन सेव हुआ",
+  "Change": "बदलें",
+  "Remove": "हटाएँ",
   "Terms & Conditions": "नियम और शर्तें",
   "By placing your order you agree to our Terms & Conditions.": "ऑर्डर देकर आप हमारे नियम और शर्तों से सहमत होते हैं।",
   "By creating an account you agree to our Terms & Conditions.": "खाता बनाकर आप हमारे नियम और शर्तों से सहमत होते हैं।",

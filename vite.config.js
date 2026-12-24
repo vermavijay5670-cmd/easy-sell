@@ -74,7 +74,8 @@ export default defineConfig({
         runtimeCaching: [
           { urlPattern: ({ url }) => url.pathname.startsWith('/assets/'), handler: 'CacheFirst',
             options: { cacheName: 'assets', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 } } },
-          { urlPattern: ({ request }) => request.destination === 'image', handler: 'StaleWhileRevalidate',
+          // product photos are cached for offline use; map tiles are not (they would push the shop's photos out)
+          { urlPattern: ({ request, url }) => request.destination === 'image' && url.hostname !== 'tile.openstreetmap.org', handler: 'StaleWhileRevalidate',
             options: { cacheName: 'images', cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 30 } } },
         ],
       },

@@ -88,4 +88,14 @@ describe('My Orders: opening an order', () => {
     expect(screen.queryByText(/Something went wrong/)).toBeNull()
     expect(within(document.body).getAllByRole('button', { expanded: true })).toHaveLength(1) // one open at a time
   })
+
+  it('shows the landmark text and "Map pin saved", not the raw link', async () => {
+    ordersFromDb = [{ ...order('pin00001', 'confirmed'), landmark: 'Near Gandhi Chowk https://maps.google.com/?q=25.60935,85.13744' }]
+    const user = userEvent.setup()
+    await act(async () => { render(<MemoryRouter><CustomerOrders /></MemoryRouter>) })
+    await user.click(await screen.findByRole('button', { expanded: false }))
+    expect(screen.getByText(/Near: Near Gandhi Chowk/)).toBeTruthy()
+    expect(screen.getByText(/Map pin saved/)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('maps.google.com')
+  })
 })

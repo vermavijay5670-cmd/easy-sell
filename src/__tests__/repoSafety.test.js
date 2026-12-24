@@ -18,6 +18,7 @@ describe('database files', () => {
       if (file === 'supabase-migration-variants.sql') continue
       const sql = read(file)
       for (const fn of guarded) {
+        if (file === 'supabase-migration-reopen.sql' && fn === 'adjust_stock_on_status') continue // newer, and option-aware (checked below)
         let from = 0
         for (;;) {
           const at = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}`, from)
@@ -30,6 +31,19 @@ describe('database files', () => {
       }
     }
     expect(problems).toEqual([])
+  })
+
+  it('the re-open migration keeps the option-aware stock logic, never blocks on stock, and matches the options migration', () => {
+    const fnOf = (file) => {
+      const sql = read(file)
+      const at = sql.indexOf('CREATE OR REPLACE FUNCTION public.adjust_stock_on_status')
+      return sql.slice(at, sql.indexOf('END $$;', at) + 7)
+    }
+    const reopen = fnOf('supabase-migration-reopen.sql')
+    expect(reopen).toContain("e->>'bundle'")          // options and bundles use more than one unit
+    expect(reopen).toContain('GREATEST(stock')        // stock stops at 0 instead of refusing
+    expect(reopen).not.toMatch(/RAISE EXCEPTION/)     // so the admin can always change an order
+    expect(fnOf('supabase-migration-variants.sql')).toBe(reopen) // re-running either file gives the same result
   })
 
   it('the options migration really defines both functions', () => {

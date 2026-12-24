@@ -5,6 +5,7 @@ import { Loader2, LogOut, Phone, MapPin, Navigation, RefreshCw, PackageCheck, Tr
 import { useDeliveryAuth } from '../../context/DeliveryAuthContext'
 import { useSettings } from '../../context/SettingsContext'
 import { useSeo } from '../../lib/useSeo'
+import { parseLandmark, pinLink } from '../../lib/landmark'
 import { agentRpc, getToken, isSessionError, shortId, mapsUrl, formatDateTime, fileToJpegDataUrl, cleanAadhaar, formatAadhaar, isValidAadhaar, maskAadhaar } from '../../lib/delivery'
 import BrandMark from '../../components/BrandMark'
 
@@ -157,7 +158,15 @@ function OrderCard({ order, busy, confirming, onStart, onAskDelivered, onCancelA
 
       <p className="font-semibold text-gray-800">{order.customer_name}</p>
       <p className="text-sm text-gray-600 flex gap-1.5 mt-1"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-gray-400" />
-        <span>{order.address}, {order.city} - {order.pincode}{order.landmark ? <span className="text-gray-500"> (Near: {order.landmark})</span> : null}</span>
+        <span>{order.address}, {order.city} - {order.pincode}{(() => {
+          const lm = parseLandmark(order.landmark)
+          return (
+            <>
+              {lm.text ? <span className="text-gray-500"> (Near: {lm.text})</span> : null}
+              {lm.pin ? <> <a href={pinLink(lm.pin)} target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-700 hover:underline">📍 Open pinned location</a></> : null}
+            </>
+          )
+        })()}</span>
       </p>
       {order.notes && <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-2.5 py-1.5 mt-2">Note: {order.notes}</p>}
 

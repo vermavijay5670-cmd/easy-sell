@@ -9,6 +9,7 @@ import { canDownloadSlip, downloadOrderSlip } from '../lib/orderSlip'
 import { useProducts } from '../context/ProductsContext'
 import OrderTimeline from '../components/OrderTimeline'
 import { STATUS_INFO } from '../lib/orderStatus'
+import { parseLandmark } from '../lib/landmark'
 import { Package, LogOut, ShoppingBag, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
@@ -285,7 +286,10 @@ export default function CustomerOrders() {
                               <div>
                                 <p>{order.address}</p>
                                 <p>{order.city} - {order.pincode}</p>
-                                {order.landmark && <p className="text-xs text-gray-400">{t('Near: {landmark}', { landmark: order.landmark })}</p>}
+                                {order.landmark && (() => {
+                                  const lm = parseLandmark(order.landmark)
+                                  return (lm.text || lm.pin) ? <p className="text-xs text-gray-400">{lm.text ? t('Near: {landmark}', { landmark: lm.text }) : ''}{lm.pin ? `${lm.text ? ' · ' : ''}📍 ${t('Map pin saved')}` : ''}</p> : null
+                                })()}
                               </div>
                             </div>
                             <div className="flex gap-2">

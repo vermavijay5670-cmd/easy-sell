@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { parseLandmark, pinLink } from '../../lib/landmark'
 import toast from 'react-hot-toast'
 import { useSettings } from '../../context/SettingsContext'
 import { ChevronDown, ChevronUp, Search, Phone, ChevronLeft, ChevronRight, MessageCircle, Printer } from 'lucide-react'
@@ -50,7 +51,7 @@ h1{font-size:18px;margin:0}h2{font-size:14px;margin:14px 0 4px}table{width:100%;
 td,th{padding:4px 0;border-bottom:1px dashed #bbb;text-align:left}.r{text-align:right}.tot{font-weight:bold;font-size:16px}
 .muted{color:#555}</style></head><body>
 <h1>${esc(shopName)}</h1><div class="muted">Order #${esc(shortId(order))} &middot; ${esc(new Date(order.created_at).toLocaleString('en-IN'))}</div>
-<h2>Deliver to</h2><div><b>${esc(order.customer_name)}</b><br>${esc(order.phone)}<br>${esc(order.address)}<br>${esc(order.city)} - ${esc(order.pincode)}${order.landmark ? '<br>Near: ' + esc(order.landmark) : ''}</div>
+<h2>Deliver to</h2><div><b>${esc(order.customer_name)}</b><br>${esc(order.phone)}<br>${esc(order.address)}<br>${esc(order.city)} - ${esc(order.pincode)}${(() => { const lm = parseLandmark(order.landmark); return lm.text || lm.pin ? '<br>Near: ' + esc(lm.text || 'map pin saved') + (lm.text && lm.pin ? ' (map pin saved)' : '') : '' })()}</div>
 <h2>Items</h2><table><tr><th>Item</th><th>Unit</th><th class="r">Qty</th><th class="r">Rs</th></tr>${rows}
 <tr class="tot"><td colspan="3">Total (Cash on Delivery)</td><td class="r">${Number(order.total).toFixed(2)}</td></tr></table>
 ${order.notes ? '<h2>Notes</h2><div>' + esc(order.notes) + '</div>' : ''}
@@ -119,13 +120,18 @@ export default function AdminOrders() {
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const updateStatus = async (id, status) => {
+    // an order the customer (or you) cancelled can always be changed again; its stock is taken again
+    const reopened = orders.find(o => o.id === id)?.status === 'cancelled' && status !== 'cancelled'
     try {
       const { error } = await supabase.from('orders').update({ status }).eq('id', id)
       if (error) throw error
       setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o))
-      toast.success('Order status updated!')
+      toast.success(reopened ? 'Order re-opened. Its items were taken from the stock again, so please check your stock.' : 'Order status updated!')
     } catch (err) {
-      toast.error('Update failed: ' + err.message)
+      const msg = err.message || ''
+      toast.error(/not enough stock|no longer available/i.test(msg)
+        ? 'Update failed: ' + msg + ' (run supabase-migration-reopen.sql in Supabase so a cancelled order can always be changed)'
+        : 'Update failed: ' + msg)
     }
   }
 
@@ -218,7 +224,15 @@ export default function AdminOrders() {
                       <p className="text-xs text-gray-400 font-medium uppercase mb-1">Delivery Address</p>
                       <p className="text-gray-700">{order.address}</p>
                       <p className="text-gray-700">{order.city} - {order.pincode}</p>
-                      {order.landmark && <p className="text-gray-500 text-xs">Near: {order.landmark}</p>}
+                      {order.landmark && (() => {
+                        const lm = parseLandmark(order.landmark)
+                        return (
+                          <p className="text-gray-500 text-xs">
+                            {lm.text && <>Near: {lm.text}</>}
+                            {lm.pin && <>{lm.text ? ' · ' : ''}<a href={pinLink(lm.pin)} target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-700 hover:underline">📍 Open pinned location</a></>}
+                          </p>
+                        )
+                      })()}
                     </div>
                     <div>
                       <p className="text-xs text-gray-400 font-medium uppercase mb-1">Contact</p>

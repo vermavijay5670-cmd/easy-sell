@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { parseLandmark, pinDirectionsLink } from './landmark'
 
 // Delivery agents are not Supabase Auth users. Admin gives them a User ID + password; logging in returns
 // a random session token that is kept here and sent with every call (the database checks it).
@@ -25,8 +26,12 @@ export async function agentRpc(fn, args = {}) {
 
 export const shortId = (id) => String(id).slice(0, 8).toUpperCase()
 
-export const mapsUrl = (o) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([o.address, o.landmark, o.city, o.pincode].filter(Boolean).join(', '))}`
+// Directions to an order: the exact pin the customer chose on the map when there is one, otherwise a search for the address
+export const mapsUrl = (o) => {
+  const { text, pin } = parseLandmark(o.landmark)
+  if (pin) return pinDirectionsLink(pin)
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([o.address, text, o.city, o.pincode].filter(Boolean).join(', '))}`
+}
 
 // 8 characters without look-alikes (no 0/O, 1/l/I) so a password read out over the phone is not misheard
 const PASSWORD_CHARS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
