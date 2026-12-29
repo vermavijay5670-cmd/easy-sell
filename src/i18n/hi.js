@@ -1,6 +1,11 @@
 // Hindi texts for the website. The key is the exact English text; a text with no entry here stays in English.
 // Keep {placeholders} exactly as they are in the English text.
 export const hi = {
+  "Share {shop}": "{shop} शेयर करें",
+  "Send the link to family and friends": "परिवार और दोस्तों को लिंक भेजें",
+  "Order fresh groceries and daily needs online from {shop}. Pay on delivery.": "{shop} से ताज़ा सब्ज़ियाँ और रोज़ का सामान ऑनलाइन मँगाएँ। डिलीवरी पर भुगतान करें।",
+  "Link copied. Paste it in WhatsApp or anywhere to share.": "लिंक कॉपी हो गया। इसे WhatsApp या कहीं भी चिपकाकर शेयर करें।",
+  "Could not share. Please copy the address from your browser.": "शेयर नहीं हो सका। कृपया ब्राउज़र से पता कॉपी करें।",
   "Choose location on map": "नक्शे पर जगह चुनें",
   "Search a place or area": "जगह या इलाका खोजें",
   "Use my current location": "मेरी मौजूदा लोकेशन इस्तेमाल करें",
@@ -37,8 +42,6 @@ export const hi = {
   "Browse vegetables, dairy, plates and more": "सब्ज़ियाँ, डेयरी, प्लेट और बहुत कुछ देखें",
   "Popular Products": "लोकप्रिय प्रोडक्ट",
   "Customer favourites": "ग्राहकों की पसंद",
-  "Planning a Party or Bulk Order?": "पार्टी या थोक ऑर्डर की योजना है?",
-  "Need plates, vegetables or daily needs in large quantity? Call us for the best rate.": "प्लेट, सब्ज़ी या रोज़ का सामान ज़्यादा मात्रा में चाहिए? सबसे अच्छे रेट के लिए हमें कॉल करें।",
   "Fresh Groceries & Daily Needs": "ताज़ा किराना और रोज़ का सामान",
   "Everyday needs, delivered to your door": "रोज़ की ज़रूरतें, आपके दरवाज़े तक",
   "Fresh Every Day": "रोज़ ताज़ा",
@@ -273,7 +276,6 @@ export const hi = {
   "Food Safe": "फ़ूड सेफ़",
   "Anodised": "एनोडाइज़्ड",
   "Why Choose {shop}?": "{shop} क्यों चुनें?",
-  "Browse Catalogue": "कैटलॉग देखें",
   "What Our Clients Say": "हमारे ग्राहक क्या कहते हैं",
   "Check your email": "अपना ईमेल देखें",
   "One more step to activate your account": "खाता चालू करने के लिए बस एक कदम बाकी है",

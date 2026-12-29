@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
 let dbRow, productRows
+const savedRows = [] // what the page wrote to shop_settings
 vi.mock('../lib/supabase', () => ({
   supabaseConfigured: true,
   supabase: {
     from: (t) => t === 'shop_settings'
-      ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: dbRow }) }) }), update: () => ({ eq: () => ({ select: async () => ({ data: [{}], error: null }) }) }) }
+      ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: dbRow }) }) }), update: (row) => { savedRows.push(row); return { eq: () => ({ select: async () => ({ data: [{}], error: null }) }) } } }
       : { select: async () => ({ data: productRows }) },
   },
 }))
@@ -60,9 +61,10 @@ describe('home page text', () => {
   })
 
   it('uses saved texts, and standard ones for blank or missing fields', async () => {
-    const h = await load({ ...base, home_content: { featured_title: 'Best Sellers', cta_title: '   ', why_items: [{ title: 'Own card', desc: '' }] } })
+    const h = await load({ ...base, home_content: { featured_title: 'Best Sellers', reviews_title: '   ', why_items: [{ title: 'Own card', desc: '' }] } })
     expect(h.featured_title).toBe('Best Sellers')
-    expect(h.cta_title).toBe(DEFAULT_HOME.cta_title)
+    expect(h.reviews_title).toBe(DEFAULT_HOME.reviews_title)
+    expect(h).not.toHaveProperty('cta_title') // the bottom banner no longer exists
     expect(h.why_items[0]).toEqual({ title: 'Own card', desc: DEFAULT_HOME.why_items[0].desc })
     expect(h.why_items[2]).toEqual(DEFAULT_HOME.why_items[2])
   })
@@ -83,6 +85,22 @@ describe('Shop Settings page', () => {
     await user.type(btn, 'Shop Now')
     await user.click(screen.getByRole('button', { name: /save changes/i }))
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
+  })
+
+  it('no longer has the "Planning a Party" banner boxes, and saving does not write them again', async () => {
+    savedRows.length = 0
+    const user = userEvent.setup()
+    // a shop that saved banner texts in the past: they are ignored and dropped on the next save
+    await setup({ ...base, categories: [{ id: 'a', name: 'A', icon: '🅰️' }], home_content: { cta_title: 'Old banner', cta_text: 'Old text', cta_button: 'Old button', hero_button: 'Shop Now' } })
+    expect(screen.queryByText(/Bottom call-to-action/i)).toBeNull()
+    expect(document.getElementById('home-cta-title')).toBeNull()
+    expect(document.getElementById('home-cta-text')).toBeNull()
+    expect(document.getElementById('home-cta-button')).toBeNull()
+    expect(screen.getByLabelText('Main button').value).toBe('Shop Now') // the other saved texts are kept
+    await user.type(screen.getByLabelText('Main button'), '!')
+    await user.click(screen.getByRole('button', { name: /save changes/i }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(JSON.stringify(savedRows)).not.toMatch(/cta_/)
   })
 
   it('adds a category and saves it with a generated, unique id', async () => {

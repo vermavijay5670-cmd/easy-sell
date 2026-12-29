@@ -32,9 +32,6 @@ export const DEFAULT_HOME = {
     { title: 'Pay on Delivery', desc: 'Order online and pay in cash when your order arrives. Track your order any time.' },
     { title: 'Bulk Orders for Parties', desc: 'Planning a function or an event? Paper plates and daily needs in bulk. Call us for the best rate.' },
   ],
-  cta_title: 'Planning a Party or Bulk Order?',
-  cta_text: 'Need plates, vegetables or daily needs in large quantity? Call us for the best rate.',
-  cta_button: 'Browse Catalogue',
   reviews_title: 'What Our Clients Say',
 }
 

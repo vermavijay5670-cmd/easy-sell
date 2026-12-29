@@ -164,32 +164,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Bulk Order CTA ── */}
-      <section className="bg-gradient-to-r from-amber-500 to-amber-600">
-        <div className="max-w-4xl mx-auto px-4 py-14 text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">{t(hc.cta_title)}</h2>
-          <p className="text-slate-800 mb-8 text-lg">
-            {t(hc.cta_text)}
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <Link
-              to="/products"
-              className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 py-3.5 rounded-lg transition-colors shadow-lg"
-            >
-              {t(hc.cta_button)}
-            </Link>
-            {settings.phone && (
-              <a
-                href={`tel:${String(settings.phone).replace(/[^\d+]/g, '')}`}
-                className="bg-white/90 hover:bg-white text-slate-900 font-bold px-8 py-3.5 rounded-lg transition-colors shadow-lg"
-              >
-                {t('Call {phone}', { phone: settings.phone })}
-              </a>
-            )}
-          </div>
-        </div>
-      </section>
-
       {/* ── Testimonials ── */}
       {testimonials.length > 0 && (
         <section className="bg-white py-16 border-t border-slate-100">

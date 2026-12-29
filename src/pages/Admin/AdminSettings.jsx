@@ -239,20 +239,6 @@ function SettingsForm() {
             </div>
           ))}
 
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">Bottom call-to-action box</p>
-          <div>
-            <label htmlFor="home-cta-title" className={label}>Heading</label>
-            <input id="home-cta-title" value={form.home_content.cta_title} onChange={e => setHome('cta_title', e.target.value)} maxLength={60} className={input} />
-          </div>
-          <div>
-            <label htmlFor="home-cta-text" className={label}>Text</label>
-            <textarea id="home-cta-text" value={form.home_content.cta_text} onChange={e => setHome('cta_text', e.target.value)} rows={2} maxLength={200} className={input} />
-          </div>
-          <div>
-            <label htmlFor="home-cta-button" className={label}>Button</label>
-            <input id="home-cta-button" value={form.home_content.cta_button} onChange={e => setHome('cta_button', e.target.value)} maxLength={30} className={input} />
-          </div>
-
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">Reviews section</p>
           <div>
             <label htmlFor="home-reviews-title" className={label}>Heading</label>

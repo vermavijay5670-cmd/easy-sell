@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronRight, ChevronLeft, X, Package, Heart, Truck, MapPin, CreditCard, LifeBuoy, Info, LogOut, Mail, Phone, Banknote } from 'lucide-react'
+import { ChevronRight, ChevronLeft, X, Package, Heart, Truck, MapPin, CreditCard, LifeBuoy, Info, LogOut, Mail, Phone, Banknote, Share2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useCustomerAuth } from '../context/CustomerAuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { useLang } from '../context/LanguageContext'
 import { InstagramIcon, FacebookIcon, WhatsAppIcon } from './BrandIcons'
 import { socialUrl, whatsappUrl, telUrl, mailUrl } from '../lib/contactLinks'
+import { shareApp } from '../lib/share'
+import { siteOrigin } from '../lib/siteOrigin'
 
 // The popup that opens from the Settings tab of the bottom bar: profile, shortcuts, help and about.
 const iconBox = 'w-9 h-9 shrink-0 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center [&_svg]:w-[18px] [&_svg]:h-[18px]'
@@ -52,6 +55,17 @@ export default function SettingsSheet({ open, onClose }) {
 
   const name = customer?.user_metadata?.full_name || customer?.email?.split('@')[0] || ''
   const title = { menu: t('Settings'), payment: t('Payment Methods'), support: t('Help & Support'), about: t('About {shop}', { shop: shopName }) }[view]
+
+  // send the shop's link to family and friends
+  const share = async () => {
+    const result = await shareApp({
+      title: shopName,
+      text: t('Order fresh groceries and daily needs online from {shop}. Pay on delivery.', { shop: shopName }),
+      url: siteOrigin(),
+    })
+    if (result === 'copied') toast.success(t('Link copied. Paste it in WhatsApp or anywhere to share.'))
+    else if (result === 'failed') toast.error(t('Could not share. Please copy the address from your browser.'))
+  }
 
   const contacts = [
     { key: 'email', href: mailUrl(settings.email), label: t('Email us'), hint: settings.email, icon: <Mail /> },
@@ -112,6 +126,7 @@ export default function SettingsSheet({ open, onClose }) {
                 <Row icon={<CreditCard />} label={t('Payment Methods')} onClick={() => setView('payment')} />
                 <Row icon={<LifeBuoy />} label={t('Help & Support')} onClick={() => setView('support')} />
                 <Row icon={<Info />} label={t('About Us')} onClick={() => setView('about')} />
+                <Row icon={<Share2 />} label={t('Share {shop}', { shop: shopName })} hint={t('Send the link to family and friends')} onClick={share} />
                 {customer && (
                   <Row icon={<LogOut />} label={t('Logout')} onClick={async () => { await signOut(); onClose(); navigate('/products') }} />
                 )}
