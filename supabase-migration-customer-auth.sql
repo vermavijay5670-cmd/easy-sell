@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: customer accounts + order tracking
+-- FreshSell: customer accounts + order tracking
 -- Run ONCE in Supabase Dashboard -> SQL Editor (after supabase-schema.sql)
 -- Safe to re-run.
 -- =============================================================

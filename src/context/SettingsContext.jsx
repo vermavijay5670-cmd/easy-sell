@@ -60,7 +60,7 @@ export const DEFAULT_SETTINGS = {
   hero_title: 'Fresh Groceries & Daily Needs\nDelivered to Your Door',
   hero_subtitle: 'Vegetables, pure milk, mushrooms, paper plates for parties and more. Order online and pay when it arrives.',
   categories: DEFAULT_CATEGORIES,
-  shop_name: 'Easy-Sell',
+  shop_name: 'FreshSell',
   phone: '',
   email: '',
   address: '',

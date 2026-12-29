@@ -1,11 +1,11 @@
 -- =============================================================
--- GreenBasket: editable shop name
+-- FreshSell: editable shop name
 -- Run ONCE in Supabase Dashboard -> SQL Editor (after the customer-auth migration,
 -- because it uses public.is_admin()). Safe to re-run.
 -- =============================================================
 CREATE TABLE IF NOT EXISTS shop_settings (
   id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),   -- single row
-  shop_name TEXT NOT NULL DEFAULT 'EcoPlate',
+  shop_name TEXT NOT NULL DEFAULT 'FreshSell',
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 INSERT INTO shop_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
@@ -54,7 +54,7 @@ UPDATE shop_settings SET email = ''   WHERE email = 'hello@greenbasket.in';
 UPDATE shop_settings SET address = '' WHERE address = E'123, Fresh Market Lane,\nBengaluru, Karnataka 560001';
 
 -- grocery -> disposable plates: replace the old default name and footer text (only if never customised)
-UPDATE shop_settings SET shop_name = 'EcoPlate' WHERE shop_name = 'GreenBasket';
+UPDATE shop_settings SET shop_name = 'FreshSell' WHERE shop_name = 'GreenBasket';
 UPDATE shop_settings SET tagline = 'Eco-friendly disposable plates, bowls and cups made from areca leaf, sugarcane and paper. Retail and bulk orders delivered to your door.'
 WHERE tagline IN ('Your neighbourhood grocery store: everyday essentials, fresh produce and quality staples delivered to your doorstep.',
                   'Your trusted source for farm-fresh vegetables, herbs, and authentic spices delivered straight to your doorstep.');

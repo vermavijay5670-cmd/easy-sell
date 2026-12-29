@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: product add/remove + photo uploads
+-- FreshSell: product add/remove + photo uploads
 -- Run ONCE in Supabase Dashboard -> SQL Editor (after the customer-auth migration,
 -- because it uses public.is_admin()). Safe to re-run.
 -- =============================================================

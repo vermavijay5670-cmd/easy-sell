@@ -4,7 +4,6 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import IntroSplash from './components/IntroSplash.jsx'
 import { supabaseConfigured } from './lib/supabase'
 import { registerSW } from 'virtual:pwa-register'
 
@@ -23,8 +22,6 @@ createRoot(document.getElementById('root')).render(
     </div>
   ) : (
   <StrictMode>
-    {/* plays over the shop while it loads, once per session */}
-    <IntroSplash />
     <BrowserRouter>
       <ErrorBoundary>
         <App />

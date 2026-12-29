@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: server-side Telegram notifications (new order + customer cancellation)
+-- FreshSell: server-side Telegram notifications (new order + customer cancellation)
 -- Run in Supabase Dashboard -> SQL Editor, AFTER deploying the `notify-order` Edge Function.
 --
 -- 1) Replace YOUR_PROJECT_REF (appears once, in the INSERT below) with the part before

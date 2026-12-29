@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: the admin can always change a cancelled order
+-- FreshSell: the admin can always change a cancelled order
 -- Run in Supabase Dashboard -> SQL Editor. Safe to run again. Does not change or delete any data.
 --
 -- Problem: when a customer cancels an order, its stock goes back to the shop. Later the admin may need to
@@ -13,10 +13,11 @@
 -- an order still refuses to sell more than is in stock. Run after file 10 (supabase-migration-variants.sql).
 -- =============================================================
 
+-- Needs the order stock tracking from supabase-migration-order-safety.sql (the orders.stock_reserved column).
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'orders' AND column_name = 'stock_reserved') THEN
-    RAISE EXCEPTION 'Run supabase-migration-order-safety.sql first';
+  IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'public.orders'::regclass AND attname = 'stock_reserved' AND NOT attisdropped) THEN
+    RAISE EXCEPTION 'The orders table has no stock_reserved column, so supabase-migration-order-safety.sql has not been run on this database. Run that file first (it is safe to run again), then run this one.';
   END IF;
 END $$;
 

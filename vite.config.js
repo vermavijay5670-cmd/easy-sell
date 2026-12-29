@@ -39,9 +39,9 @@ export default defineConfig({
       injectRegister: false, // registered in src/main.jsx
       includeAssets: ['favicon.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Easy-Sell',
-        short_name: 'Easy-Sell',
-        description: 'Buy easy, sell easy. Browse products, order online and track your order.',
+        name: 'FreshSell',
+        short_name: 'FreshSell',
+        description: 'Fresh products, great prices, always for you. Order online and track your order.',
         lang: 'en-IN',
         start_url: '/products',
         scope: '/',
@@ -64,7 +64,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // the PDF libraries are big and rarely used: cache them only when first needed
-        globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*'],
+        // og-image.png (link previews) and logo.png (the full logo, kept for later) are never shown inside the app
+        globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*', '**/og-image.png', '**/logo.png'],
         navigateFallback: '/index.html',
         // these are produced by the server, so the installed app must not answer them with the shop page
         navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],

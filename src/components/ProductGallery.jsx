@@ -10,7 +10,7 @@ const NO_PHOTO = "data:image/svg+xml;utf8," + encodeURIComponent(`
     <circle cx="15" cy="15" r="6" fill="#1a3f22"/>
   </pattern>
   <rect width="600" height="400" fill="url(#p)"/>
-  <text x="300" y="210" font-size="28" text-anchor="middle" fill="#f97316" font-family="sans-serif" font-weight="bold">EASY-SELL</text>
+  <text x="300" y="210" font-size="28" text-anchor="middle" fill="#f97316" font-family="sans-serif" font-weight="bold">FRESHSELL</text>
   <text x="300" y="240" font-size="14" text-anchor="middle" fill="#96ae9c" font-family="sans-serif">No image available</text>
 </svg>
 `)

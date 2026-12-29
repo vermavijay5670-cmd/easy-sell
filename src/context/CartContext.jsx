@@ -7,6 +7,9 @@ import { hasVariants, findVariant, keyOf, cartKey, bundleOf, maxQty, unitsUsed }
 
 const CartContext = createContext()
 
+// The key keeps its old name on purpose: renaming it would empty every customer's saved cart.
+const CART_KEY = 'greenbasket-cart'
+
 export function CartProvider({ children }) {
   const { products, live } = useProducts()
   const { customer } = useCustomerAuth()
@@ -15,7 +18,7 @@ export function CartProvider({ children }) {
   useEffect(() => { tRef.current = t })
   const [cart, setCart] = useState(() => {
     try {
-      const saved = localStorage.getItem('greenbasket-cart')
+      const saved = localStorage.getItem(CART_KEY)
       return saved ? JSON.parse(saved) : []
     } catch {
       return []
@@ -26,7 +29,7 @@ export function CartProvider({ children }) {
 
   useEffect(() => {
     cartRef.current = cart
-    localStorage.setItem('greenbasket-cart', JSON.stringify(cart))
+    localStorage.setItem(CART_KEY, JSON.stringify(cart))
   }, [cart])
 
   // Logging out empties the cart, so the next person on a shared phone doesn't see it

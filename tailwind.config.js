@@ -19,7 +19,7 @@ export default {
           800: '#212529',
           900: '#0d1117',
         },
-        // brand colours taken from the Easy-Sell logo
+        // brand colours taken from the FreshSell logo
         brand: { green: '#03410e', leaf: '#399403', lime: '#62ad0f', orange: '#fa5801' },
         // "amber" is the logo orange (used for buttons and highlights)
         amber: {

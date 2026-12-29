@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: original price ("MRP") for products
+-- FreshSell: original price ("MRP") for products
 -- Run in Supabase Dashboard -> SQL Editor. Safe to run again. Does not change or delete any data.
 --
 -- Lets the admin enter an original price next to the selling price, so the shop shows

@@ -1,5 +1,5 @@
 -- =============================================================
--- Easy-Sell: delivery agents (login, profile, assigned orders, delivery record)
+-- FreshSell: delivery agents (login, profile, assigned orders, delivery record)
 -- Run ONCE in Supabase Dashboard -> SQL Editor, AFTER the customer-auth migration
 -- (it uses public.is_admin()). Safe to re-run.
 --

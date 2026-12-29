@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: order safety (server-side prices + stock)
+-- FreshSell: order safety (server-side prices + stock)
 -- Run ONCE in Supabase Dashboard -> SQL Editor (after the other migrations).
 -- Safe to re-run.
 --

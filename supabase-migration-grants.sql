@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: table permissions for the Supabase API
+-- FreshSell: table permissions for the Supabase API
 -- Run in Supabase Dashboard -> SQL Editor. Safe to run again.
 --
 -- Newer Supabase projects do NOT automatically give the API roles (anon / authenticated)

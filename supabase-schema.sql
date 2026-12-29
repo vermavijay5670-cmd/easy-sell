@@ -1,5 +1,5 @@
 -- =============================================================
--- Easy-Sell — online shop for groceries, dairy, party plates and daily needs
+-- FreshSell — online shop for groceries, dairy, party plates and daily needs
 -- Supabase SQL Schema (complete, run top to bottom)
 -- Run in: Supabase Dashboard → SQL Editor → New Query
 -- =============================================================
@@ -59,7 +59,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS description_hi TEXT;
 -- ─────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS shop_settings (
   id              INTEGER       PRIMARY KEY DEFAULT 1,
-  shop_name       TEXT          NOT NULL DEFAULT 'Easy-Sell',
+  shop_name       TEXT          NOT NULL DEFAULT 'FreshSell',
   tagline         TEXT,
   hero_badge      TEXT,
   hero_title      TEXT,
@@ -121,7 +121,7 @@ INSERT INTO shop_settings (
   id, shop_name, tagline, hero_badge, hero_title, hero_subtitle, categories
 ) VALUES (
   1,
-  'Easy-Sell',
+  'FreshSell',
   'Fresh vegetables, pure milk and daily needs, delivered to your door.',
   '🛒 Fresh every day · Pay on delivery',
   'Fresh Groceries & Daily Needs

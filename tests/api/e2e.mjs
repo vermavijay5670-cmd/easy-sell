@@ -31,7 +31,7 @@ const cartItem = (p, qty, price) => ({ ...p, price: price ?? p.price, quantity: 
   check('anon reads products (storefront)', !error && prods.length === 24, error?.message)
   const FIELDS = ['hero_badge','hero_title','hero_subtitle','categories','instagram','facebook','whatsapp','testimonials','shop_name','phone','email','address','tagline']
   const s = await anon.from('shop_settings').select(FIELDS.join(',')).eq('id', 1).maybeSingle()
-  check('anon reads shop settings with every field the app selects', !s.error && s.data?.shop_name === 'GreenBasket', s.error?.message)
+  check('anon reads shop settings with every field the app selects', !s.error && s.data?.shop_name === 'FreshSell', s.error?.message)
   const ins = await anon.from('orders').insert([mkOrder('alice', [cartItem(prods[0], 1)], { user_id: null })]).select().single()
   check('anon cannot place an order', !!ins.error, 'order went through')
   const t = await anon.rpc('track_order', { p_order: 'abcdef12', p_phone: '9876543210' })

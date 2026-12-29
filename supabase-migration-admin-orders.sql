@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: faster admin dashboard stats + order list indexes
+-- FreshSell: faster admin dashboard stats + order list indexes
 -- Run ONCE in Supabase Dashboard -> SQL Editor (after the customer-auth migration,
 -- because it uses public.is_admin()). Safe to re-run.
 -- =============================================================

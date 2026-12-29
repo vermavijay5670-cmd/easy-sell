@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: let customers cancel their own PENDING orders
+-- FreshSell: let customers cancel their own PENDING orders
 -- Run ONCE in Supabase Dashboard -> SQL Editor (after the order-safety migration,
 -- so cancelling gives the stock back). Safe to re-run.
 --

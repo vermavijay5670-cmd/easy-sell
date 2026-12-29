@@ -1,5 +1,5 @@
 -- =============================================================
--- GreenBasket: hardening (abuse limits, field limits, tracking throttle, hidden inactive products)
+-- FreshSell: hardening (abuse limits, field limits, tracking throttle, hidden inactive products)
 -- Run ONCE in Supabase Dashboard -> SQL Editor, AFTER all the other migrations
 -- (it needs public.is_admin() and public.prepare_order()). Safe to re-run.
 --
