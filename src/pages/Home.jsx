@@ -3,6 +3,7 @@ import { ShoppingBag, Star, Sprout, Banknote, PartyPopper, Phone, ChevronRight }
 import { useProducts } from '../context/ProductsContext'
 import { useSettings } from '../context/SettingsContext'
 import ProductCard from '../components/ProductCard'
+import ScrollRow from '../components/ScrollRow'
 import { useLang } from '../context/LanguageContext'
 import { useSeo } from '../lib/useSeo'
 import { firstLine, organizationJsonLd } from '../lib/seoShared'
@@ -32,6 +33,50 @@ const whyIcons = [
   <PartyPopper key="bulk" className="w-7 h-7 text-amber-500" />,
 ]
 
+// soft tile colours for the category pictures, used in turn
+const TILE_TINTS = ['bg-emerald-50', 'bg-amber-50', 'bg-sky-50', 'bg-teal-50', 'bg-orange-50', 'bg-rose-50', 'bg-lime-50', 'bg-violet-50']
+
+// title (and a small line under it) on the left, "See all" on the right
+function RowHeader({ title, subtitle, to }) {
+  const { t } = useLang()
+  return (
+    <div className="flex items-end justify-between gap-4 mb-4">
+      <div className="min-w-0">
+        <h2 className="text-xl md:text-2xl font-bold text-slate-800 leading-tight">{title}</h2>
+        {subtitle ? <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p> : null}
+      </div>
+      <Link to={to} className="shrink-0 inline-flex items-center gap-0.5 text-sm font-semibold text-amber-600 hover:text-amber-700">
+        {t('See all')} <ChevronRight className="w-4 h-4" />
+      </Link>
+    </div>
+  )
+}
+
+// the last item of a row: a way to see everything
+function SeeAllTile({ to, className = '', children }) {
+  const { t } = useLang()
+  return (
+    <Link to={to} className={`shrink-0 snap-start flex flex-col items-center justify-center gap-2 text-amber-700 font-semibold text-sm ${className}`}>
+      <span className="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center"><ChevronRight className="w-6 h-6" /></span>
+      {children || t('See all')}
+    </Link>
+  )
+}
+
+// a row of products (the shop's product cards, side by side)
+function ProductRow({ products, to }) {
+  return (
+    <ScrollRow>
+      {products.map(product => (
+        <div key={product.id} className="shrink-0 snap-start flex w-[44vw] min-w-[10.5rem] max-w-[14rem] sm:w-52 lg:w-56">
+          <div className="w-full"><ProductCard product={product} /></div>
+        </div>
+      ))}
+      <SeeAllTile to={to} className="w-28 rounded-2xl border border-dashed border-slate-300 bg-white/60" />
+    </ScrollRow>
+  )
+}
+
 export default function Home() {
   const { t } = useLang()
   const { products } = useProducts()
@@ -43,7 +88,11 @@ export default function Home() {
   })
   const [heroTop, ...heroRest] = t(settings.hero_title).split('\n')
   const testimonials = settings.testimonials || []
-  const featuredProducts = products.slice(0, 8)
+  const featuredProducts = products.slice(0, 12)
+  const shopCategories = categories.slice(1) // the first one is "All"
+  const categoryRows = shopCategories
+    .map(cat => ({ cat, items: products.filter(p => p.category === cat.id).slice(0, 12) }))
+    .filter(row => row.items.length > 0) // a category with no products shows no row
   const hc = settings.home_content
 
   return (
@@ -95,55 +144,37 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Shop by Material / Category ── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="text-center mb-10">
-          <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-2">{t(hc.categories_title)}</h2>
-          <p className="text-slate-500">{t(hc.categories_subtitle)}</p>
-        </div>
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
-          {categories.slice(1).map(cat => (
-            <Link
-              key={cat.id}
-              to={`/products?category=${cat.id}`}
-              className="flex flex-col items-center gap-2.5 p-4 bg-white rounded-xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all border border-slate-100 group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center group-hover:border-amber-300 group-hover:bg-amber-50 transition-colors">
-                <span className="text-2xl">{cat.icon}</span>
-              </div>
-              <span className="text-xs font-semibold text-slate-600 text-center leading-tight">{t(cat.name)}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Featured Products ── */}
-      <section className="bg-white py-16 border-y border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-end mb-10">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-1">{t(hc.featured_title)}</h2>
-              <p className="text-slate-500">{t(hc.featured_subtitle)}</p>
-            </div>
-            <Link
-              to="/products"
-              className="hidden sm:flex items-center gap-1 text-sm text-amber-600 hover:text-amber-700 font-semibold"
-            >
-              {t('View All')} <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
-            {featuredProducts.map(product => (
-              <ProductCard key={product.id} product={product} />
+      {/* ── Shop by category, popular products, and one row for each category ── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 space-y-10">
+        <section aria-labelledby="home-categories">
+          <RowHeader title={<span id="home-categories">{t(hc.categories_title)}</span>} subtitle={t(hc.categories_subtitle)} to="/products" />
+          <ScrollRow>
+            {shopCategories.map((cat, i) => (
+              <Link key={cat.id} to={`/products?category=${cat.id}`} className="group shrink-0 snap-start w-[26vw] min-w-[5.5rem] max-w-[8.5rem] sm:w-32 lg:w-36">
+                <div className={`aspect-square rounded-2xl ${TILE_TINTS[i % TILE_TINTS.length]} flex items-center justify-center text-5xl sm:text-6xl transition-transform group-hover:scale-[1.04]`}>
+                  <span aria-hidden="true">{cat.icon}</span>
+                </div>
+                <p className="mt-2 text-center text-sm font-semibold text-slate-700 leading-tight">{t(cat.name)}</p>
+              </Link>
             ))}
-          </div>
-          <div className="mt-8 text-center sm:hidden">
-            <Link to="/products" className="inline-flex items-center gap-1 text-amber-600 font-semibold">
-              {t('View All Products')} <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
+            <SeeAllTile to="/products" className="w-[26vw] min-w-[5.5rem] max-w-[8.5rem] sm:w-32 lg:w-36 aspect-square self-start rounded-2xl border border-dashed border-slate-300 bg-white/60" />
+          </ScrollRow>
+        </section>
+
+        {featuredProducts.length > 0 && (
+          <section aria-labelledby="home-popular">
+            <RowHeader title={<span id="home-popular">{t(hc.featured_title)}</span>} subtitle={t(hc.featured_subtitle)} to="/products" />
+            <ProductRow products={featuredProducts} to="/products" />
+          </section>
+        )}
+
+        {categoryRows.map(({ cat, items }) => (
+          <section key={cat.id} aria-label={t(cat.name)}>
+            <RowHeader title={t(cat.name)} to={`/products?category=${cat.id}`} />
+            <ProductRow products={items} to={`/products?category=${cat.id}`} />
+          </section>
+        ))}
+      </div>
 
       {/* ── Why Choose Us ── */}
       <section className="bg-slate-800 py-16">

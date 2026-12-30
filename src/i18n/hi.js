@@ -1,6 +1,9 @@
 // Hindi texts for the website. The key is the exact English text; a text with no entry here stays in English.
 // Keep {placeholders} exactly as they are in the English text.
 export const hi = {
+  "See all": "सभी देखें",
+  "Scroll left": "बाएँ खिसकाएँ",
+  "Scroll right": "दाएँ खिसकाएँ",
   "Share {shop}": "{shop} शेयर करें",
   "Send the link to family and friends": "परिवार और दोस्तों को लिंक भेजें",
   "Order fresh groceries and daily needs online from {shop}. Pay on delivery.": "{shop} से ताज़ा सब्ज़ियाँ और रोज़ का सामान ऑनलाइन मँगाएँ। डिलीवरी पर भुगतान करें।",
@@ -215,8 +218,6 @@ export const hi = {
   "Valid 6-digit pincode is required": "6 अंकों का सही पिनकोड ज़रूरी है",
   "Valid email is required": "सही ईमेल ज़रूरी है",
   "Valid email required": "सही ईमेल ज़रूरी है",
-  "View All": "सभी देखें",
-  "View All Products": "सभी प्रोडक्ट देखें",
   "We'll email you a link to set a new password": "हम आपको नया पासवर्ड सेट करने का लिंक ईमेल करेंगे",
   "Welcome Back!": "वापसी पर स्वागत है!",
   "Welcome back! 🌿": "वापसी पर स्वागत है! 🌿",

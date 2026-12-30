@@ -381,6 +381,8 @@ The admin login is not linked anywhere in the shop. Open it by typing `/admin` a
 
 Accounts created while Confirm email was OFF stay valid. To remove junk accounts, open *Authentication → Users*.
 
+**How the home page is laid out.** Under the banner come sideways-scrolling rows (swipe on a phone, round arrow buttons on a computer): **Shop by Category** (a coloured tile with the category's icon, and a last "See all" tile), **Popular Products** (the first 12 products), and then **one row for each category that has products**, with a **See all** link that opens that category. A category with no products gets no row. The heading and the line under it for the first two rows are the "Category section" and "Featured" texts in Admin → Shop Settings → Home Page Text; the category rows use the category's own name, icon and order from Product Categories. Below the rows come the "Why choose us" cards and, if you added any, the customer reviews.
+
 **Editing the home page text.** In Admin → Shop Settings there is a **Home Page Text** box: button labels, section headings, the three "Why choose us" cards and the reviews heading. Leave a box empty to use the standard text. On a project that is already running, run `supabase-migration-home-content.sql` once in the SQL Editor first (new projects get the column automatically). Until you run it the website keeps working with the standard texts, but saving home page text will show an error.
 
 ## Use it as a phone app (installable)
