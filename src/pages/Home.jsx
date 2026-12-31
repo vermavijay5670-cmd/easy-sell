@@ -151,8 +151,10 @@ export default function Home() {
           <ScrollRow>
             {shopCategories.map((cat, i) => (
               <Link key={cat.id} to={`/products?category=${cat.id}`} className="group shrink-0 snap-start w-[26vw] min-w-[5.5rem] max-w-[8.5rem] sm:w-32 lg:w-36">
-                <div className={`aspect-square rounded-2xl ${TILE_TINTS[i % TILE_TINTS.length]} flex items-center justify-center text-5xl sm:text-6xl transition-transform group-hover:scale-[1.04]`}>
+                <div className={`relative overflow-hidden aspect-square rounded-2xl ${TILE_TINTS[i % TILE_TINTS.length]} flex items-center justify-center text-5xl sm:text-6xl transition-transform group-hover:scale-[1.04]`}>
                   <span aria-hidden="true">{cat.icon}</span>
+                  {/* the category picture covers the icon; if it cannot load, the icon shows instead */}
+                  {cat.image && <img src={cat.image} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none' }} className="absolute inset-0 w-full h-full object-cover" />}
                 </div>
                 <p className="mt-2 text-center text-sm font-semibold text-slate-700 leading-tight">{t(cat.name)}</p>
               </Link>

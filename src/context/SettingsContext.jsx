@@ -1,3 +1,4 @@
+import { cleanCategory } from '../lib/categories'
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 
@@ -76,7 +77,7 @@ const withDefaults = (data = {}) => {
   const out = { ...DEFAULT_SETTINGS }
   for (const key of FIELDS) {
     const v = data[key]
-    if (key === 'categories') { if (Array.isArray(v) && v.length > 0) out[key] = v }
+    if (key === 'categories') { if (Array.isArray(v) && v.length > 0) out[key] = v.map(cleanCategory) }
     else if (key === 'testimonials') { if (Array.isArray(v)) out[key] = v }
     else if (key === 'home_content') out[key] = mergeHome(v)
     else if (v !== null && v !== undefined && !(v === '' && ['hero_badge', 'hero_title', 'hero_subtitle', 'tagline'].includes(key))) out[key] = v

@@ -46,6 +46,21 @@ describe('home page', () => {
     expect(seeAll.every(a => a.getAttribute('href') === '/products')).toBe(true)
   })
 
+  it('shows the picture of a category on its tile, and the icon when it has none', () => {
+    const saved = settingsState.categories
+    settingsState.categories = [{ id: 'all', name: 'All', icon: '🛍️' }, { id: 'veg', name: 'Vegetables', icon: '🥦', image: 'https://files.test/veg.jpg' }, { id: 'fruit', name: 'Fruits', icon: '🍎' }]
+    try {
+      show()
+      const section = screen.getByRole('region', { name: /Shop by Category/ })
+      const veg = within(section).getByRole('link', { name: 'Vegetables' })
+      expect(veg.querySelector('img').getAttribute('src')).toBe('https://files.test/veg.jpg')
+      expect(veg.querySelector('img').getAttribute('alt')).toBe('') // the name under the tile already says what it is
+      const fruit = within(section).getByRole('link', { name: 'Fruits' })
+      expect(fruit.querySelector('img')).toBeNull()
+      expect(fruit.textContent).toContain('🍎')
+    } finally { settingsState.categories = saved }
+  })
+
   it('shows Popular Products, then one row for each category that has products', () => {
     show([mk(1, 'Fresh Tomatoes', 'vegetables'), mk(2, 'Onion', 'vegetables'), mk(3, 'Bananas', 'fruits'), mk(4, 'Pure Milk', 'dairy')])
     const popular = screen.getByRole('region', { name: /Popular Products/ })
